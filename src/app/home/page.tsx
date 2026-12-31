@@ -4,9 +4,10 @@ import NotificationBell from '@/components/notifications/NotificationBell';
 import React from "react";
 import { AlertCircle, ArrowRight, BookOpen, CalendarDays, CheckCircle2, Footprints, Heart, Pin } from "lucide-react";
 import { useHomeDashboard } from "@/hooks/useHomeDashboard";
-import { calculateDaysSince } from "@/hooks/bible-reader/dayUtils";
+import { calculateDaysSince, clampReadingDay } from "@/hooks/bible-reader/dayUtils";
 import { getLastRecordDay, getReadingProgress } from "@/lib/readingRecords";
 import ScheduleBottomSheet from "@/components/home/ScheduleBottomSheet";
+import OneVerseJourney from "@/components/home/OneVerseJourney";
 import SplashScreen from "@/components/home/SplashScreen";
 import { formatSchedule } from "@/lib/bibleFormat";
 import type { OneVerseRecordsMap, ReadRecordsMap } from "@/lib/storage";
@@ -160,7 +161,7 @@ export default function HomePage() {
   }
 
   const { totalReadDays, achievementRate, memorizedCount } = getReadingProgress(records);
-  const daysSince = settings ? calculateDaysSince(settings.startDate) : 1;
+  const daysSince = settings ? clampReadingDay(calculateDaysSince(settings.startDate)) : 1;
   const todayParts = getScheduleParts(daysSince);
   const latestOneVerseRecord = getLatestOneVerseRecord(oneVerseRecords);
   const latestOneVerse = latestOneVerseRecord?.oneVerse ?? null;
@@ -282,28 +283,26 @@ export default function HomePage() {
               </section>
 
               <section data-v2-home-journey className="space-y-5 rounded-xl border border-stone-200 bg-white p-5 shadow-sm dark:border-stone-800 dark:bg-stone-900">
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <p className="text-xs font-bold uppercase tracking-[0.14em] text-stone-500 dark:text-stone-400">나의 통독 여정</p>
-                    <h2 className="mt-1 text-lg font-black text-stone-900 dark:text-stone-100">{formattedToday}</h2>
+                <div className="space-y-2">
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <p className="text-xs font-bold uppercase tracking-[0.14em] text-stone-500 dark:text-stone-400">나의 통독 여정</p>
+                      <h2 className="mt-1 text-lg font-black text-stone-900 dark:text-stone-100">{formattedToday}</h2>
+                    </div>
+                    <span className="shrink-0 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
+                      Day {daysSince}
+                    </span>
                   </div>
-                  <span className="shrink-0 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
-                    Day {daysSince}
-                  </span>
+                  <div data-v2-home-status className={`flex items-center gap-2 text-sm font-bold ${todayStatus.tone}`}>
+                    <TodayStatusIcon size={17} className="shrink-0" aria-hidden="true" />
+                    <span className="break-keep">{todayStatus.label}</span>
+                  </div>
                 </div>
 
-                <div className="space-y-2">
-                  <p className="text-sm font-semibold text-stone-600 dark:text-stone-400">
-                    {totalReadDays} / 365일을 완료해 성경 전체의 {achievementRate}%를 읽었습니다
-                  </p>
-                  <div data-v2-progress-track className="h-2 w-full overflow-hidden rounded-full bg-stone-100 dark:bg-stone-800">
-                    <div
-                      data-v2-progress-fill
-                      className="h-full rounded-full bg-amber-500 transition-all duration-700"
-                      style={{ width: `${achievementRate}%` }}
-                    />
-                  </div>
-                </div>
+                <p className="text-sm font-semibold text-stone-600 dark:text-stone-400">
+                  통독 완료 {totalReadDays}일 · 달성률 {achievementRate}%
+                </p>
+                <OneVerseJourney openThrough={daysSince} oneVerseRecords={oneVerseRecords} records={records} />
 
                 <div className="grid grid-cols-3 divide-x divide-stone-200 border-y border-stone-200 py-4 text-center dark:divide-stone-800 dark:border-stone-800">
                   <div className="space-y-1 px-2">
@@ -318,11 +317,6 @@ export default function HomePage() {
                     <p className="flex items-center justify-center gap-1 text-xs font-bold text-stone-500 dark:text-stone-400"><Pin size={14} />현재 진도</p>
                     <p className="text-lg font-black text-stone-900 dark:text-stone-100">Day {daysSince}</p>
                   </div>
-                </div>
-
-                <div data-v2-home-status className={`flex items-center gap-2 text-sm font-bold ${todayStatus.tone}`}>
-                  <TodayStatusIcon size={17} />
-                  <span className="break-keep">{todayStatus.label}</span>
                 </div>
 
                 {incompletePastReadings.length > 0 && (
