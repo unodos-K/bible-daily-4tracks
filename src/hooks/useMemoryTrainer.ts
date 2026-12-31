@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { discardMemoryDraft, readMemoryDraft, writeMemoryDraft } from '@/lib/memoryDraft';
-import { gradeVoiceCandidates, voiceLimit } from '@/lib/voiceAnswer';
+import { createVoiceAttempt, type VoicePhase } from '@/lib/voiceAttempt';
 import confetti from 'canvas-confetti';
 import { gradeMemoryAnswer, normalizeMemoryAnswer, type MemoryGrade } from '@/lib/utils';
 import type { MemoryMethod, OneVerse } from '@/lib/storage';
@@ -72,7 +72,8 @@ export function useMemoryTrainer({ oneVerse, draftKey, save, onSaved, musicOpen 
   const mounted = useRef(false);
   const animation = useRef<number | null>(null);
 
-  const [isListening, setIsListening] = useState(false);
+  const [voicePhase, setVoicePhase] = useState<VoicePhase>('idle');
+  const isListening = voicePhase !== 'idle';
   const [testResult, setTestResult] = useState<TrainerResult>('none');
   const [speechResult, setSpeechResult] = useState('');
   const [showAnswer, setRevealed] = useState(false);
@@ -91,15 +92,7 @@ export function useMemoryTrainer({ oneVerse, draftKey, save, onSaved, musicOpen 
   const [selectedVoiceIndex, setSelectedVoiceIndex] = useState<number>(0);
   const [isPlayingTTS, setIsPlayingTTS] = useState(false);
   
-  interface SpeechRecognitionInstance {
-    start: () => void;
-    stop: () => void;
-    abort: () => void;
-    onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-    onerror: ((event: { error: string }) => void) | null;
-    onend: (() => void) | null;
-  }
-  const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
+  const recognitionRef = useRef<ReturnType<typeof createVoiceAttempt> | null>(null);
 
   useEffect(() => {
     if (!window.speechSynthesis) return;
@@ -234,7 +227,7 @@ export function useMemoryTrainer({ oneVerse, draftKey, save, onSaved, musicOpen 
     function pause() {
       setIsPlaying(false);
       cancelRecognition();
-      setIsListening(false);
+      setVoicePhase('idle');
       window.speechSynthesis?.cancel();
       setIsPlayingTTS(false);
       if (animation.current !== null) cancelAnimationFrame(animation.current);
@@ -275,7 +268,7 @@ export function useMemoryTrainer({ oneVerse, draftKey, save, onSaved, musicOpen 
   function cancelRecognition() {
     const rec = recognitionRef.current;
     recognitionRef.current = null;
-    rec?.abort();
+    rec?.cancel();
   }
 
   useEffect(() => {
@@ -313,7 +306,7 @@ export function useMemoryTrainer({ oneVerse, draftKey, save, onSaved, musicOpen 
 
   function resetChallenge(indices: number[] = []) {
     cancelRecognition();
-    setIsListening(false);
+    setVoicePhase('idle');
     setPractice(indices);
     setPracticeDone(false);
     setFeedback(null);
@@ -329,7 +322,7 @@ export function useMemoryTrainer({ oneVerse, draftKey, save, onSaved, musicOpen 
 
   function setShowAnswer(show: boolean) {
     cancelRecognition();
-    setIsListening(false);
+    setVoicePhase('idle');
     setRevealed(show);
     // Hiding a revealed answer does not retroactively make this an unaided attempt.
     if (show) setAssisted(true);
@@ -363,61 +356,31 @@ export function useMemoryTrainer({ oneVerse, draftKey, save, onSaved, musicOpen 
     setSpeechResult('');
     setFeedback(null);
     setChallengeMethod('voice');
-    setIsListening(true);
-    try {
-      const recognition = new SpeechRecognition();
-      recognition.lang = 'ko-KR';
-      recognition.continuous = false;
-      recognition.interimResults = false;
-      // Some engines always return a single transcript.
-      try { recognition.maxAlternatives = voiceLimit; } catch { /* optional */ }
-      const rec: SpeechRecognitionInstance = recognition;
-      recognitionRef.current = rec;
-      const finish = () => {
-        if (recognitionRef.current !== rec) return false;
+    const attempt = createVoiceAttempt(SpeechRecognition, target, {
+      update(phase, text) {
+        setVoicePhase(phase);
+        setSpeechResult(text);
+      },
+      submit({ transcript, result }) {
         recognitionRef.current = null;
-        setIsListening(false);
-        return true;
-      };
-      rec.onresult = event => {
-        if (!finish()) return;
-        const results = Array.from(event.results);
-        const candidates = results.length === 1
-          ? Array.from(results[0], choice => choice.transcript)
-          : [results.map(segment => segment[0]?.transcript ?? '').join(' ')];
-        const { transcript, result } = gradeVoiceCandidates(target, candidates);
-        if (!normalizeMemoryAnswer(transcript)) {
-          setVoiceError('목소리가 들리지 않았어요. 다시 말하거나 쓰기로 도전해 주세요.');
-          return;
-        }
+        setVoicePhase('idle');
         setSpeechResult(transcript);
         grade('voice', result);
-      };
-      rec.onerror = ({ error }) => {
-        if (!finish()) return;
-        if (['not-allowed', 'service-not-allowed', 'audio-capture', 'language-not-supported'].includes(error)) {
-          setChallengeMethod('writing');
-          setVoiceError('마이크를 사용할 수 없어 쓰기 도전으로 전환했어요.');
-          return;
-        }
-        setVoiceError(error === 'no-speech' ? '목소리가 들리지 않았어요. 다시 말해 주세요.'
-          : '음성을 인식하지 못했어요. 다시 말하거나 쓰기로 도전해 주세요.');
-      };
-      rec.onend = () => {
-        if (finish()) setVoiceError('인식된 말씀이 없어요. 다시 말해 주세요.');
-      };
-      rec.start();
-    } catch {
-      recognitionRef.current = null;
-      setIsListening(false);
-      setChallengeMethod('writing');
-      setVoiceError('마이크를 시작할 수 없어요. 쓰기로 도전해 주세요.');
-    }
+      },
+      fail(message, useWriting) {
+        recognitionRef.current = null;
+        setVoicePhase('idle');
+        setVoiceError(message);
+        if (useWriting) setChallengeMethod('writing');
+      },
+    });
+    recognitionRef.current = attempt;
+    attempt.listen();
   };
 
   const handleStartWritingChallenge = () => {
     cancelRecognition();
-    setIsListening(false);
+    setVoicePhase('idle');
     setVoiceError('');
     setChallengeMethod('writing');
     setFeedback(null);
@@ -427,11 +390,10 @@ export function useMemoryTrainer({ oneVerse, draftKey, save, onSaved, musicOpen 
     if (normalizeMemoryAnswer(writingAnswer)) grade('writing', gradeMemoryAnswer(target, writingAnswer));
   };
 
-  const handleStopListening = () => {
-    if (recognitionRef.current) {
-      recognitionRef.current.stop();
-    }
-    setIsListening(false);
+  const handleCancelListening = () => {
+    cancelRecognition();
+    setSpeechResult('');
+    setVoicePhase('idle');
   };
 
   const handleStartTraining = () => {
@@ -591,7 +553,10 @@ export function useMemoryTrainer({ oneVerse, draftKey, save, onSaved, musicOpen 
     handleStartListening,
     handleStartWritingChallenge,
     handleCheckWritingAnswer,
-    handleStopListening,
+    voicePhase,
+    handleCancelListening,
+    handleResumeListening: () => recognitionRef.current?.listen(),
+    handleFinishListening: () => recognitionRef.current?.finish(),
     handleStartTraining,
     handleDirectChallenge,
     handleRestart,

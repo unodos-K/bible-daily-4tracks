@@ -120,7 +120,8 @@ async function run() {
   await click('바로 도전하기');
   await click('음성 도전');
   const stopped=mic;
-  await click('녹음 중지');
+  await click('취소');
+  assert.ok(stopped.aborted);
   await click('쓰기 도전');
   await act(async()=>voice(stopped));
   assert.equal(requests.length,3);
@@ -160,6 +161,10 @@ async function run() {
   async function say(transcript) {
     await click('음성 도전');
     await act(async()=>mic.onresult({results:[[{transcript}]]}));
+    if (document.querySelector('[data-v2-memory-recording]')) {
+      await click('다 말했어요');
+      await act(async()=>mic.onend());
+    }
   }
   await fresh();
   const altStart=requests.length;
@@ -233,6 +238,60 @@ async function run() {
   assert.equal(requests.length,initial+3);
   await reply({data:{...data,memorizedMethods:['voice']}});
   console.log('PASS full recall after voice/writing drills, assisted answers, fresh attempt and no partial saves.');
+  const segment = (transcript, isFinal=true) => Object.assign([{transcript}], { isFinal });
+  const first = '땅이 흔들리고';
+  const rest = whole.slice(first.length).trim();
+  assert.ok(rest.startsWith('산이'));
+  const part = segment(first);
+  const submitVoice = async () => reply({data:{...data,memorizedMethods:['voice']}});
+  const count = requests.length;
+  await fresh();
+  await click('음성 도전');
+  const speaking = mic;
+  assert.ok(speaking.continuous && speaking.interimResults);
+  await act(async()=>speaking.onresult({results:[segment(whole,false)]}));
+  assert.equal(requests.length,count,'interim text must never be saved');
+  await act(async()=>speaking.onresult({results:[part]}));
+  assert.ok(button('다 말했어요'));
+  assert.equal(requests.length,count);
+  assert.doesNotMatch(document.body.textContent,/이렇게 들렸어요/);
+  await act(async()=>speaking.onresult({results:[part,segment('산이',false)]}));
+  assert.match(document.body.textContent,/땅이 흔들리고 산이/);
+  await act(async()=>speaking.onresult({results:[part,segment(rest)]}));
+  assert.equal(requests.length,count+1,'cumulative results must not duplicate words');
+  assert.ok(speaking.aborted);
+  await submitVoice();
+
+  await fresh();
+  await click('음성 도전');
+  const broken = mic;
+  await act(async()=>{broken.onresult({results:[part]});broken.onend()});
+  const continued = mic;
+  assert.notEqual(broken,continued);
+  await act(async()=>broken.onresult({results:[segment(whole)]}));
+  assert.equal(requests.length,count+1,'late final from previous mic ignored');
+  await act(async()=>continued.onend());
+  assert.ok(button('이어서 말하기'));
+  assert.equal(mic,continued,'no repeated silent restarts');
+  assert.match(document.body.textContent,/땅이 흔들리고/);
+  await click('이어서 말하기');
+  await click('다 말했어요');
+  await act(async()=>{mic.onresult({results:[segment(rest)]});mic.onend()});
+  assert.equal(requests.length,count+2,'final words after stop accepted once');
+  await submitVoice();
+
+  await fresh();
+  await click('음성 도전');
+  await act(async()=>{mic.onresult({results:[part]});mic.onerror({error:'no-speech'})});
+  assert.ok(button('이어서 말하기'));
+  await click('다 말했어요');
+  assert.match(document.body.textContent,/이렇게 들렸어요.*땅이 흔들리고/);
+  assert.equal(requests.length,count+2,'incomplete manual submission cannot save');
+  await click('다시 말하기');
+  assert.doesNotMatch(document.querySelector('[data-v2-memory-recording]').textContent,/땅이 흔들리고/);
+  await act(async()=>mic.onresult({results:[segment(whole)]}));
+  await submitVoice();
+  console.log('PASS Psalm 46:2 pauses, interim corrections, speech restarts, explicit submission and late callbacks.');
   // Closing and backgrounding must preserve the attempt, not award a result.
   const { memoryDraftKey, cleanMemoryDrafts, readMemoryDraft } = load('@/lib/memoryDraft');
   const key = memoryDraftKey('owner', 95, verse);
@@ -459,7 +518,7 @@ async function run() {
     abort() {}
   };
   await click('음성 도전');
-  assert.ok(button('녹음 중지'));
+  assert.ok(button('다 말했어요'));
   assert.ok(document.querySelector('[aria-haspopup=dialog]').disabled);
   await act(async()=>root.unmount());
   assert.ok(audio.paused);

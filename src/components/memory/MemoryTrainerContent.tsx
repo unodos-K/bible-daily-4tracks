@@ -87,10 +87,32 @@ export default function MemoryTrainerContent({ trainer: t, oneVerse, onClose }: 
             {showAnswer && <p className="mt-3 max-h-48 overflow-y-auto break-keep text-lg leading-loose text-ink">{t.target.join(" ")}</p>}
           </div>
           {isListening ? (
-            <div data-v2-memory-recording className="flex flex-col items-center gap-4 rounded-xl bg-soft p-5 text-action">
-              <Mic size={32} aria-hidden />
-              <p role="status">{partial ? "연습할 마디만 말해 주세요." : "구절 전체를 말해 주세요."}</p>
-              <button type="button" className={secondary} onClick={t.handleStopListening}>녹음 중지</button>
+            <div data-v2-memory-recording className="flex flex-col gap-3 rounded-xl bg-soft p-4 text-ink">
+              <p role="status" className="flex items-center justify-center gap-2 text-sm font-bold text-action">
+                <Mic size={20} aria-hidden />
+                {t.voicePhase === 'paused' ? "마이크가 잠시 멈췄어요" : t.voicePhase === 'finishing'
+                  ? "마지막 말을 확인하고 있어요" : "듣고 있어요"}
+              </p>
+              <p className="text-center text-sm text-muted">
+                {t.voicePhase === 'paused' ? "앞부분은 기억하고 있어요. 이어서 말해 주세요."
+                  : t.voicePhase === 'finishing' ? "잠시만 기다려 주세요."
+                  : partial ? "연습할 마디만 천천히 말해 주세요." : "중간에 쉬어도 괜찮아요. 천천히 이어서 말해 주세요."}
+              </p>
+              {t.speechResult && (
+                <p className="max-h-24 overflow-y-auto break-words rounded-lg bg-surface p-3 text-base leading-relaxed">
+                  {t.speechResult}
+                </p>
+              )}
+              {t.voicePhase === 'paused' && (
+                <button type="button" className={primary} onClick={t.handleResumeListening}>이어서 말하기</button>
+              )}
+              <div className="grid grid-cols-[1fr_1.65fr] gap-2">
+                <button type="button" className={secondary} onClick={t.handleCancelListening}>취소</button>
+                <button type="button" className={t.voicePhase === 'paused' ? secondary : primary}
+                  disabled={t.voicePhase === 'finishing'} onClick={t.handleFinishListening}>
+                  {t.voicePhase === 'finishing' ? "확인 중…" : "다 말했어요"}
+                </button>
+              </div>
             </div>
           ) : (
             <>
