@@ -9,20 +9,7 @@ import {
   OneVerseRecordsMap,
 } from "@/lib/storage";
 import { useAuth } from "@/components/AuthProvider";
-import { getLastReadingDay } from "@/lib/readingProgress";
-import { getMaxAllowedDay } from "@/hooks/bible-reader/dayUtils";
-
-function getResumeDay(userId: string, settings: ReadingSettings, records: ReadRecordsMap) {
-  const maxDay = getMaxAllowedDay(settings, records);
-  const savedDay = getLastReadingDay(userId);
-  if (savedDay && savedDay <= maxDay) return savedDay;
-
-  // 기기에 읽던 위치가 없으면 가장 최근에 완료한 본문을 엽니다.
-  const latest = Object.values(records)
-    .filter(record => record.dayIndex >= 1 && record.dayIndex <= maxDay)
-    .sort((a, b) => Date.parse(b.completedAt) - Date.parse(a.completedAt))[0];
-  return latest?.dayIndex ?? null;
-}
+import { getResumeDay } from "@/hooks/bible-reader/dayUtils";
 
 export function useHomeDashboard() {
   const router = useRouter();

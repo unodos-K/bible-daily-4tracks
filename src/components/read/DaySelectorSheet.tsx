@@ -23,7 +23,7 @@ interface DaySelectorSheetProps {
   records: ReadRecordsMap;
   dayIndex: number;
   handleSetDay: (day: number) => void;
-  getNextUnreadDay: (records: ReadRecordsMap) => number;
+  maxAllowedDay: number;
 }
 
 export default function DaySelectorSheet({
@@ -36,7 +36,7 @@ export default function DaySelectorSheet({
   records,
   dayIndex,
   handleSetDay,
-  getNextUnreadDay
+  maxAllowedDay
 }: DaySelectorSheetProps) {
   useEffect(() => {
     if (!isDaySelectorOpen) return;
@@ -78,8 +78,7 @@ export default function DaySelectorSheet({
       <div ref={scrollContainerRef as React.RefObject<HTMLDivElement>} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2 pt-1">
         <div className="flex flex-col gap-1">
         {allSchedules.map((s) => {
-          const maxAllowed = getNextUnreadDay(records);
-          const isLocked = s.dayIndex > maxAllowed;
+          const isLocked = s.dayIndex > maxAllowedDay;
           const dayRecord = records[s.dayIndex];
           const hasOneVerse = !!dayRecord?.oneVerse;
           const isMemorized = !!dayRecord?.oneVerse?.isMemorized;
@@ -87,6 +86,7 @@ export default function DaySelectorSheet({
           return (
             <React.Fragment key={s.dayIndex}>
               <button
+                aria-current={s.dayIndex === dayIndex ? "step" : undefined}
                 onClick={() => handleSetDay(s.dayIndex)}
                 className={`text-left rounded-xl transition-colors flex items-center justify-between gap-3 p-4 ${
                   s.dayIndex === dayIndex
@@ -99,7 +99,7 @@ export default function DaySelectorSheet({
                 <div className="flex-1 min-w-0 pr-2">
                   <span className="font-semibold text-stone-800 dark:text-stone-200 flex items-center gap-2">
                     Day {s.dayIndex}
-                    {isLocked && <AlertCircle size={14} className="text-stone-400" />}
+                    {isLocked && <AlertCircle size={14} className="text-stone-400" aria-label="아직 열리지 않은 본문" />}
                   </span>
                   
                   <div className="text-xs text-stone-500 dark:text-stone-400 truncate mt-1 leading-relaxed flex flex-wrap gap-x-2">

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { AlertCircle, BookOpen } from "lucide-react";
+import { BookOpen } from "lucide-react";
 import { getDailyReadingByIndex, getAllSchedules } from "@/lib/bible";
 import type { DailyReading } from "@/types/bible";
 import MemoryTrainerModal from "@/components/MemoryTrainerModal";
@@ -13,7 +13,6 @@ import BibleContent from "@/components/read/BibleContent";
 import DaySelectorSheet from "@/components/read/DaySelectorSheet";
 import VerseInteractionModals from "@/components/read/VerseInteractionModals";
 import { shareOneVerse } from "@/lib/share";
-import { getNextUnreadDay } from "@/lib/storage";
 import { useSettings } from "@/contexts/SettingsContext";
 
 export default function BibleViewerPage() {
@@ -32,7 +31,7 @@ export default function BibleViewerPage() {
     handleSaveSelection,
     isClient,
     authUser,
-    settings,
+    maxAllowedDay,
     records,
     dayIndex,
     isDaySelectorOpen,
@@ -47,8 +46,6 @@ export default function BibleViewerPage() {
     setIsMemoryModalOpen,
     showReselectModal,
     setShowReselectModal,
-    showAccessDeniedModal,
-    setShowAccessDeniedModal,
     selectedRecordToShare,
     setSelectedRecordToShare,
     toastMessage,
@@ -64,7 +61,6 @@ export default function BibleViewerPage() {
     handleToggleLike,
     handleToggleCandidate,
     handleMemoryComplete,
-    calculateDaysSince
   } = useBibleReader();
   
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -272,31 +268,6 @@ export default function BibleViewerPage() {
         </div>
       )}
 
-      {/* Access Denied Modal */}
-      {showAccessDeniedModal && (
-        <div data-v2-dialog className="fixed inset-0 z-[999] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in">
-          <div data-v2-dialog-panel className="bg-white dark:bg-stone-900 rounded-2xl p-6 shadow-xl w-full max-w-sm flex flex-col items-center gap-4 animate-in zoom-in-95">
-            <div className="w-12 h-12 rounded-full bg-red-100 dark:bg-red-900/50 text-red-600 dark:text-red-400 flex items-center justify-center mb-2">
-              <AlertCircle size={24} />
-            </div>
-            <h3 className="text-lg font-bold text-stone-800 dark:text-stone-100 text-center">아직 열리지 않은 Day입니다 🔒</h3>
-            <p className="text-stone-500 dark:text-stone-400 text-center text-sm mb-2">
-              <span className="block">이전 Day를 먼저 통독해 주세요! ✨</span>
-              <span className="block">한 걸음씩 차근차근 나아가는 것이 중요합니다.</span>
-            </p>
-            <button
-              onClick={() => {
-                setShowAccessDeniedModal(false);
-                handleSetDay(getNextUnreadDay(records));
-              }}
-              className="w-full py-3 bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-xl transition-colors"
-            >
-              현재 차례(Day {getNextUnreadDay(records)})로 이동하기
-            </button>
-          </div>
-        </div>
-      )}
-
       <VerseInteractionModals
         pendingVerse={pendingVerse}
         setPendingVerse={setPendingVerse}
@@ -320,9 +291,8 @@ export default function BibleViewerPage() {
           readingData={readingData}
           isCompletedDay={isCompletedDay}
           records={records}
-          settings={settings}
+          maxAllowedDay={maxAllowedDay}
           headerRef={headerRef}
-          calculateDaysSince={calculateDaysSince}
         />
 
         <DaySelectorSheet
@@ -335,7 +305,7 @@ export default function BibleViewerPage() {
           records={records}
           dayIndex={dayIndex}
           handleSetDay={handleSetDay}
-          getNextUnreadDay={getNextUnreadDay}
+          maxAllowedDay={maxAllowedDay}
         />
 
         <BibleContent

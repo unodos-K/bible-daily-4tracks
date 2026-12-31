@@ -6,10 +6,20 @@ import {
   saveReadingSettings, fetchOneVerseCandidates, saveOneVerseCandidate, removeOneVerseCandidate
 } from "@/lib/storage";
 import { useAuth } from "@/components/AuthProvider";
-import { calculateDaysSince, clampReadingDay, getMaxAllowedDay } from "@/hooks/bible-reader/dayUtils";
-import { getLastOneVerseDay } from "@/lib/readingRecords";
-import { getLastReadingDay } from "@/lib/readingProgress";
+import { clampReadingDay, getMaxAllowedDay, getResumeDay } from "@/hooks/bible-reader/dayUtils";
 import { getVerseLikes, toggleLike, type VerseLikeData } from "@/lib/social";
+
+function syncReaderDay(day: number) {
+  const url = new URL(window.location.href);
+  if (url.searchParams.get("day") === String(day)) return;
+  url.searchParams.set("day", String(day));
+  try {
+    window.history.replaceState(null, "", url);
+  } catch {
+    // A restricted webview may reject history changes. Keep the reader usable.
+  }
+}
+
 export function useBibleReader() {
   const [isClient, setIsClient] = useState(false);
   const [isDataLoaded, setIsDataLoaded] = useState(false);
@@ -18,6 +28,7 @@ export function useBibleReader() {
   const [settings, setSettings] = useState<ReadingSettings | null>(null);
   const [records, setRecords] = useState<ReadRecordsMap>({});
   
+  const maxAllowedDay = getMaxAllowedDay(settings, records);
   const [dayIndex, setDayIndex] = useState<number>(1);
   const [isDaySelectorOpen, setIsDaySelectorOpen] = useState(false);
   const [isCompletedDay, setIsCompletedDay] = useState(false);
@@ -25,7 +36,8 @@ export function useBibleReader() {
   const [selectedVerse, setSelectedVerse] = useState<OneVerse | null>(null);
   const [confirmedVerse, setConfirmedVerse] = useState<OneVerse | null>(null);
   const [isVerseLoaded, setIsVerseLoaded] = useState(false);
-  const [oneVerseCandidates, setOneVerseCandidates] = useState<OneVerseCandidate[]>([]);
+  const [oneVerseCandidates, setOneVerseCandidates] = useState<OneVerseCandidate[] | null>(null);
+  const markWrites = useRef(new Map<string, Promise<boolean>>());
   const [verseLikes, setVerseLikes] = useState<VerseLikeData | null>(null);
   const [isLikeBusy, setIsLikeBusy] = useState(false);
   const [isMemoryModalOpen, setIsMemoryModalOpen] = useState(false);
@@ -42,7 +54,6 @@ export function useBibleReader() {
     setShowReselectModal(false);
     setSelectionError(null);
   }, [readerUserId, dayIndex]);
-  const [showAccessDeniedModal, setShowAccessDeniedModal] = useState(false);
   
   const [selectedRecordToShare, setSelectedRecordToShare] = useState<ShareableOneVerseRecord | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -75,22 +86,25 @@ export function useBibleReader() {
     };
   }, [isClient, isDataLoaded]);
 
-  const handleSetDay = (newDay: number, currentRecords: ReadRecordsMap = records) => {
+  const handleSetDay = (newDay: number) => {
     if (selectionLock.current) return;
     const validDay = clampReadingDay(newDay);
-    const maxAllowedDay = getMaxAllowedDay(settings, currentRecords);
+    setIsDaySelectorOpen(false);
+    if (validDay === dayIndex) return;
 
-    
-    if (validDay > maxAllowedDay) {
-      showToast("이 진도는 내일 열려요! 내일 만나요 👋");
-      setIsDaySelectorOpen(false);
+    const daysUntilOpen = validDay - getMaxAllowedDay(settings, records);
+    if (daysUntilOpen > 0) {
+      const when = daysUntilOpen === 1 ? "내일" : `${daysUntilOpen}일 뒤에`;
+      showToast(`Day ${validDay} 본문은 ${when} 열려요.`);
       return;
     }
 
+    syncReaderDay(validDay);
     setDayIndex(validDay);
-    setIsDaySelectorOpen(false);
     setSelectedVerse(null);
     setConfirmedVerse(null);
+    setOneVerseCandidates(null);
+    setToastMessage(null);
   };
 
   useEffect(() => {
@@ -132,20 +146,14 @@ export function useBibleReader() {
       setSettings(currentSettings);
       setRecords(currentRecords);
 
-      try {
-        const maxAllowed = getMaxAllowedDay(currentSettings, currentRecords);
-        const requestedDay = Number(new URLSearchParams(window.location.search).get('day'));
-        const lastDay = readerUserId ? getLastReadingDay(readerUserId) : null;
-        const initialDay = Number.isInteger(requestedDay) && requestedDay >= 1
-          ? Math.min(requestedDay, maxAllowed)
-          : Math.min(lastDay ?? maxAllowed, maxAllowed);
-
-        if (isActive) setDayIndex(initialDay);
-      } catch {
-        // ignore
-      } finally {
-        if (isActive) setIsDataLoaded(true);
-      }
+      const maxAllowed = getMaxAllowedDay(currentSettings, currentRecords);
+      const requestedDay = Number(new URLSearchParams(window.location.search).get("day"));
+      const initialDay = Number.isInteger(requestedDay) && requestedDay >= 1
+        ? Math.min(requestedDay, maxAllowed)
+        : getResumeDay(readerUserId, currentSettings, currentRecords) ?? maxAllowed;
+      setDayIndex(initialDay);
+      setIsDataLoaded(true);
+      if (readerUserId) syncReaderDay(initialDay);
     };
 
     void loadReader();
@@ -164,22 +172,25 @@ export function useBibleReader() {
 
   useEffect(() => {
     let isActive = true;
-    if (!readerUserId || !isDataLoaded) {
-      setOneVerseCandidates([]);
-      return () => { isActive = false; };
-    }
+    setOneVerseCandidates(null);
+    if (!readerUserId || !isDataLoaded) return;
 
-    void fetchOneVerseCandidates(dayIndex, readerUserId)
-      .then((candidates) => {
+    // Wait only for writes to this Day if the reader leaves and returns mid-save.
+    const prefix = `${readerUserId}:${dayIndex}:`;
+    const pending = Array.from(markWrites.current)
+      .filter(([key]) => key.startsWith(prefix))
+      .map(([, write]) => write);
+    const loadMarks = async () => {
+      if (pending.length) await Promise.allSettled(pending);
+      if (!isActive) return;
+      try {
+        const candidates = await fetchOneVerseCandidates(dayIndex, readerUserId);
         if (isActive) setOneVerseCandidates(candidates);
-      })
-      .catch((error: unknown) => {
-        console.error("Failed to load One Verse candidates:", error);
-        if (isActive) {
-          setOneVerseCandidates([]);
-          showToast("마킹한 구절을 불러오지 못했습니다.");
-        }
-      });
+      } catch {
+        if (isActive) showToast("마킹한 구절을 불러오지 못했습니다.");
+      }
+    };
+    void loadMarks();
 
     return () => { isActive = false; };
   }, [readerUserId, dayIndex, isDataLoaded]);
@@ -235,9 +246,8 @@ export function useBibleReader() {
   }, [readerUserId, dayIndex, isDataLoaded]);
 
   const handleGoToLastRead = () => {
-    const lastDay = getLastOneVerseDay(records);
-    handleSetDay(lastDay);
-    setIsDaySelectorOpen(false);
+    if (!readerUserId) return;
+    handleSetDay(getResumeDay(readerUserId, settings, records) ?? maxAllowedDay);
   };
 
   const handleVerseClick = async (trackType: string, book: string, chapter: number, verse: number, rawText: string, displayText: string, chunks: string[]) => {
@@ -263,22 +273,36 @@ export function useBibleReader() {
 
   const handleToggleCandidate = async (verse: OneVerse, event: React.MouseEvent) => {
     event.stopPropagation();
-    const isCandidate = oneVerseCandidates.some((candidate) => isSameVerse(candidate, verse));
-    const success = isCandidate
-      ? await removeOneVerseCandidate(dayIndex, verse, authUser?.id)
-      : await saveOneVerseCandidate(dayIndex, verse, authUser?.id);
-
-    if (!success) {
-      showToast(isCandidate ? "마킹 해제에 실패했습니다." : "마킹 저장에 실패했습니다.");
+    if (!readerUserId) return;
+    if (!oneVerseCandidates) {
+      showToast("Mark 목록을 확인한 뒤 다시 시도해 주세요.");
       return;
     }
 
-    setOneVerseCandidates((current) => (
-      isCandidate
-        ? current.filter((candidate) => !isSameVerse(candidate, verse))
-        : [...current, verse]
-    ));
-    showToast(isCandidate ? "마킹을 해제했습니다." : "구절을 마킹했습니다.");
+    const operationScope = scope.current;
+    const key = `${operationScope}:${verse.book}:${verse.chapter}:${verse.verse}`;
+    if (markWrites.current.has(key)) return;
+
+    const isCandidate = oneVerseCandidates.some(candidate => isSameVerse(candidate, verse));
+    const write = isCandidate ? removeOneVerseCandidate : saveOneVerseCandidate;
+    const request = write(dayIndex, verse, readerUserId);
+    markWrites.current.set(key, request);
+    try {
+      const success = await request.catch(() => false);
+      if (scope.current !== operationScope) return;
+      if (!success) {
+        showToast(isCandidate ? "마킹 해제에 실패했습니다." : "마킹 저장에 실패했습니다.");
+        return;
+      }
+      setOneVerseCandidates(current => {
+        if (!current) return null;
+        const other = current.filter(candidate => !isSameVerse(candidate, verse));
+        return isCandidate ? other : [...other, verse];
+      });
+      showToast(isCandidate ? "마킹을 해제했습니다." : "구절을 마킹했습니다.");
+    } finally {
+      markWrites.current.delete(key);
+    }
   };
 
   const handleConfirmVerse = (verse: OneVerse, e: React.MouseEvent) => {
@@ -370,11 +394,11 @@ export function useBibleReader() {
   };
 
   useEffect(() => {
-    const isAnyModalOpen = showReselectModal || !!pendingVerse || isMemoryModalOpen || showAccessDeniedModal;
+    const isAnyModalOpen = showReselectModal || !!pendingVerse || isMemoryModalOpen;
     if (isAnyModalOpen) document.body.classList.add('modal-open');
     else document.body.classList.remove('modal-open');
     return () => document.body.classList.remove('modal-open');
-  }, [showReselectModal, pendingVerse, isMemoryModalOpen, showAccessDeniedModal]);
+  }, [showReselectModal, pendingVerse, isMemoryModalOpen]);
 
   return {
     isClient,
@@ -395,15 +419,13 @@ export function useBibleReader() {
     setSelectedVerse,
     confirmedVerse,
     setConfirmedVerse,
-    oneVerseCandidates,
+    oneVerseCandidates: oneVerseCandidates ?? [],
     verseLikes,
     isLikeBusy,
     isMemoryModalOpen,
     setIsMemoryModalOpen,
     showReselectModal,
     setShowReselectModal,
-    showAccessDeniedModal,
-    setShowAccessDeniedModal,
     selectedRecordToShare,
     setSelectedRecordToShare,
     toastMessage,
@@ -420,6 +442,6 @@ export function useBibleReader() {
     handleConfirmReselect,
     handleToggleLike,
     handleMemoryComplete,
-    calculateDaysSince
+    maxAllowedDay,
   };
 }

@@ -1,6 +1,6 @@
 import React from "react";
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, ChevronDown } from "lucide-react";
-import { ReadRecordsMap, ReadingSettings } from "@/lib/storage";
+import { ReadRecordsMap } from "@/lib/storage";
 import { ReadingData } from "./BibleContent";
 
 interface ReadHeaderProps {
@@ -11,9 +11,8 @@ interface ReadHeaderProps {
   readingData: ReadingData;
   isCompletedDay: boolean;
   records: ReadRecordsMap;
-  settings: ReadingSettings | null;
+  maxAllowedDay: number;
   headerRef: React.RefObject<HTMLElement>;
-  calculateDaysSince: (startDateStr: string) => number;
 }
 
 export default function ReadHeader({
@@ -24,9 +23,8 @@ export default function ReadHeader({
   readingData,
   isCompletedDay,
   records,
-  settings,
-  headerRef,
-  calculateDaysSince
+  maxAllowedDay,
+  headerRef
 }: ReadHeaderProps) {
   return (
     <header 
@@ -69,9 +67,9 @@ export default function ReadHeader({
           </h1>
           <span className="text-[10px] sm:text-xs text-stone-500 font-medium mt-0.5">
             {isCompletedDay && records[dayIndex]?.readDate ? (
-              `${parseInt(records[dayIndex].readDate.split('-')[1])}월 ${parseInt(records[dayIndex].readDate.split('-')[2])}일 완료 / 목표 Day ${settings ? calculateDaysSince(settings.startDate) : 1}`
+              `${parseInt(records[dayIndex].readDate.split('-')[1])}월 ${parseInt(records[dayIndex].readDate.split('-')[2])}일 완료 / 목표 Day ${maxAllowedDay}`
             ) : (
-              `${new Date().getMonth() + 1}월 ${new Date().getDate()}일 (오늘) / 목표 Day ${settings ? calculateDaysSince(settings.startDate) : 1}`
+              `${new Date().getMonth() + 1}월 ${new Date().getDate()}일 (오늘) / 목표 Day ${maxAllowedDay}`
             )}
           </span>
         </button>
