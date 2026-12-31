@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { cleanMemoDrafts } from "@/lib/memoDraft";
 import { useRouter } from "next/navigation";
 import { AuthUser, getAuthUser, toAuthUser } from "@/lib/auth";
 
@@ -28,6 +29,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
   useEffect(() => {
     let isActive = true;
     let receivedAuthEvent = false;
+    cleanMemoDrafts();
     const setAuthState = (user: AuthUser | null) => {
       if (!isActive) return;
       setAuthUser(user);
@@ -36,6 +38,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       receivedAuthEvent = true;
+      if (event === "SIGNED_OUT") cleanMemoDrafts(true);
       setAuthState(toAuthUser(session?.user));
       if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') {
         router.refresh();
