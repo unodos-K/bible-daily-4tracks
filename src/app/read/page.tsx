@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { BookOpen } from "lucide-react";
-import { getDailyReadingByIndex, getAllSchedules } from "@/lib/bible";
+import { getDailyReadingByIndex } from "@/lib/bible";
 import type { DailyReading } from "@/types/bible";
 import MemoryTrainerModal from "@/components/MemoryTrainerModal";
 import ShareModal from "@/components/ShareModal";
@@ -54,7 +54,6 @@ export default function BibleViewerPage() {
     headerHeight,
     isDataLoaded,
     handleSetDay,
-    handleGoToLastRead,
     handleVerseClick,
     handleConfirmVerse,
     handleRequestReselect,
@@ -65,7 +64,6 @@ export default function BibleViewerPage() {
   } = useBibleReader();
   
   const readerUserId = authUser?.id;
-  const allSchedules = getAllSchedules();
 
   useEffect(() => {
     const updateToastPosition = () => {
@@ -293,16 +291,15 @@ export default function BibleViewerPage() {
           headerRef={headerRef}
         />
 
-        <DaySelectorSheet
-          isDaySelectorOpen={isDaySelectorOpen}
-          setIsDaySelectorOpen={setIsDaySelectorOpen}
-          handleGoToLastRead={handleGoToLastRead}
-          allSchedules={allSchedules}
-          records={records}
-          dayIndex={dayIndex}
-          handleSetDay={handleSetDay}
-          maxAllowedDay={maxAllowedDay}
-        />
+        {isDaySelectorOpen && (
+          <DaySelectorSheet
+            onClose={() => setIsDaySelectorOpen(false)}
+            records={records}
+            dayIndex={dayIndex}
+            handleSetDay={handleSetDay}
+            maxAllowedDay={maxAllowedDay}
+          />
+        )}
 
         <BibleContent
           readingData={readingData}

@@ -249,11 +249,6 @@ export function useBibleReader() {
     return () => { isActive = false; };
   }, [readerUserId, dayIndex, isDataLoaded]);
 
-  const handleGoToLastRead = () => {
-    if (!readerUserId) return;
-    handleSetDay(getResumeDay(readerUserId, settings, records) ?? maxAllowedDay);
-  };
-
   const handleVerseClick = async (trackType: string, book: string, chapter: number, verse: number, rawText: string, displayText: string, chunks: string[]) => {
     if (selectionLock.current) return;
     const verseObj = {
@@ -436,7 +431,6 @@ export function useBibleReader() {
     headerHeight,
     isDataLoaded,
     handleSetDay,
-    handleGoToLastRead,
     handleVerseClick,
     handleToggleCandidate,
     handleConfirmVerse,

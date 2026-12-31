@@ -95,6 +95,8 @@ const click = element => act(async () => element.click());
 const show = () => click(find('[aria-controls="day-selector-sheet"]'));
 const dayButton = n => Array.from(document.querySelectorAll('#day-selector-sheet button'))
   .find(button => new RegExp('^Day ' + n + '(?![0-9])').test(button.textContent));
+const filters = () => Array.from(document.querySelectorAll('#day-selector-sheet button[aria-pressed]'));
+const dayRows = () => Array.from(document.querySelectorAll('#day-selector-sheet button[aria-label^="Day "][aria-label*=","]'));
 const choose = async n => { await show(); await click(dayButton(n)); };
 const current = () => find('header h1').textContent;
 
@@ -128,9 +130,21 @@ async function test() {
 
   await show();
   assert(find('#day-selector-sheet').open);
-  assert.match(find('#day-selector-sheet').textContent, /12월 30일 통독 완료/);
-  assert(!dayButton(129).classList.contains('opacity-40'));
-  assert(dayButton(130).classList.contains('opacity-40'));
+  assert.doesNotMatch(find('#day-selector-sheet').textContent, /오늘의 목표|마지막으로 읽은|번호로 이동|현재/);
+  assert.equal(dayRows().length, 129);
+  assert(!dayButton(130), 'future days are hidden');
+  assert.equal(dayButton(94).getAttribute('aria-current'), 'step');
+  assert.match(dayButton(94).getAttribute('aria-label'), /, 완료$/);
+  assert.match(dayButton(95).getAttribute('aria-label'), /, 미완료$/);
+  assert.equal(dayButton(94).querySelector('.grid-cols-2').children.length, 4);
+  assert.match(dayButton(94).textContent, /37–62/);
+  assert.equal(filters()[1].querySelector('span').textContent, '128');
+  await click(filters()[1]);
+  assert.equal(dayRows().length, 128);
+  assert(!dayButton(94));
+  assert(dayButton(95) && dayButton(129), 'unfinished days include today');
+  await click(filters()[0]);
+  assert.equal(dayButton(94).getAttribute('aria-current'), 'step');
   await click(dayButton(129));
   assert.equal(current(), 'Day 129');
   assert(find('[aria-label="1일 다음으로 이동"]').disabled);
@@ -140,14 +154,12 @@ async function test() {
   assert.match(find('[role=status]').textContent, /Mark를 선택/);
   await click(find('[aria-label^="One Verse 미지정"]'));
   assert.match(find('[role=status]').textContent, /One Verse를 지정/);
-  await choose(150);
-  assert.match(find('[role=status]').textContent, /21일 뒤/);
-  assert.equal(current(), 'Day 129');
   assert.equal(location.search + location.hash, '?day=129&from=home#reading');
-
   await show();
-  await click(Array.from(document.querySelectorAll('#day-selector-sheet button'))
-    .find(button => button.textContent.includes('마지막으로 읽은 본문')));
+  await click(filters()[1]);
+  assert.equal(dayButton(129).getAttribute('aria-current'), 'step');
+  await click(dayButton(resume));
+  assert(!find('#day-selector-sheet'));
   assert.equal(current(), 'Day ' + resume);
   const row = find('[data-reader-verse]');
   await click(row.querySelector('button'));
@@ -175,9 +187,29 @@ async function test() {
   window.history.replaceState(null, '', '/read');
   await render(Reader);
   assert.equal(current(), 'Day ' + resume);
+  await show();
+  assert.equal(filters()[0].getAttribute('aria-pressed'), 'true');
+  await click(filters()[1]);
+  assert(!dayButton(42), 'completion without a One Verse still counts');
+  await click(find('[aria-label="Day 선택 닫기"]'));
+  assert.equal(current(), 'Day 42');
   await choose(1);
   assert(find('[aria-label="1일 이전으로 이동"]').disabled);
-  console.log('Reader navigation, completion, resume and delayed Mark checks passed.');
+  await render(null);
+  for (let day = 1; day <= 129; day++) {
+    records[day] = { dayIndex: day, completedAt: '2026-12-30T00:00:00Z', readDate: '2026-12-30' };
+  }
+  await render(Reader);
+  await show();
+  assert.equal(filters()[1].querySelector('span').textContent, '0');
+  await click(filters()[1]);
+  assert.equal(dayRows().length, 0);
+  assert.match(find('#day-selector-sheet [role=status]').textContent, /모두 읽었어요/);
+  await click(filters()[0]);
+  assert.equal(dayRows().length, 129);
+  await click(find('#day-selector-sheet'));
+  assert(!find('#day-selector-sheet'));
+  console.log('Reader navigation, Day filters, completion, resume and delayed Mark checks passed.');
 }
 test().catch(error => { console.error(error); process.exitCode = 1; }).finally(async () => {
   await act(async () => root.unmount());
