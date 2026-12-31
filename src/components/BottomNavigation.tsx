@@ -74,7 +74,9 @@ export function BottomNavigation() {
               aria-current={item.isActive ? "page" : undefined}
               className={`flex h-full w-full flex-col items-center justify-center gap-1 select-none font-semibold transition-colors ${
                 item.isActive
-                  ? "text-sky-700 dark:text-sky-400"
+                  ? item.href === "/read"
+                    ? "relative text-stone-900 dark:text-stone-50 before:absolute before:top-0 before:h-0.5 before:w-7 before:rounded-full before:bg-current"
+                    : "text-sky-700 dark:text-sky-400"
                   : "text-stone-400 hover:text-stone-600 dark:hover:text-stone-300"
               }`}
             >

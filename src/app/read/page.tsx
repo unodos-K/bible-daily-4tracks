@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { BookOpen } from "lucide-react";
 import { getDailyReadingByIndex, getAllSchedules } from "@/lib/bible";
 import type { DailyReading } from "@/types/bible";
@@ -49,6 +49,7 @@ export default function BibleViewerPage() {
     selectedRecordToShare,
     setSelectedRecordToShare,
     toastMessage,
+    showToast,
     headerRef,
     headerHeight,
     isDataLoaded,
@@ -63,7 +64,6 @@ export default function BibleViewerPage() {
     handleMemoryComplete,
   } = useBibleReader();
   
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
   const readerUserId = authUser?.id;
   const allSchedules = getAllSchedules();
 
@@ -253,7 +253,7 @@ export default function BibleViewerPage() {
   }
 
   return (
-    <div data-v2-reader className="relative flex h-[calc(100vh-4rem)] min-h-0 w-full flex-col overflow-hidden bg-stone-200/50 dark:bg-stone-950">
+    <div data-v2-reader className="relative flex flex-1 min-h-0 w-full flex-col overflow-hidden bg-stone-200/50 dark:bg-stone-950">
       
       {/* Toast */}
       {toastMessage && (
@@ -288,9 +288,7 @@ export default function BibleViewerPage() {
           handleSetDay={handleSetDay}
           isDaySelectorOpen={isDaySelectorOpen}
           setIsDaySelectorOpen={setIsDaySelectorOpen}
-          readingData={readingData}
           isCompletedDay={isCompletedDay}
-          records={records}
           maxAllowedDay={maxAllowedDay}
           headerRef={headerRef}
         />
@@ -298,8 +296,6 @@ export default function BibleViewerPage() {
         <DaySelectorSheet
           isDaySelectorOpen={isDaySelectorOpen}
           setIsDaySelectorOpen={setIsDaySelectorOpen}
-          headerHeight={headerHeight}
-          scrollContainerRef={scrollContainerRef}
           handleGoToLastRead={handleGoToLastRead}
           allSchedules={allSchedules}
           records={records}
@@ -310,7 +306,7 @@ export default function BibleViewerPage() {
 
         <BibleContent
           readingData={readingData}
-          headerHeight={headerHeight}
+          showToast={showToast}
           fontSize={fontSize}
           selectedVerse={selectedVerse}
           confirmedVerse={confirmedVerse}

@@ -14,7 +14,7 @@ const TRACK_ID_MAP: Record<string, string> = { 구약: "track-ot", 신약: "trac
 
 interface BibleContentProps {
   readingData: ReadingData;
-  headerHeight?: number;
+  showToast: (message: string, duration?: number) => void;
   fontSize: number;
   selectedVerse: OneVerse | null;
   confirmedVerse: OneVerse | null;
@@ -34,20 +34,30 @@ interface BibleContentProps {
   handleVerseClick: (trackType: string, book: string, chapter: number, verse: number, rawText: string, displayText: string, chunks: string[]) => void;
 }
 
-export default function BibleContent({ readingData, fontSize, selectedVerse, confirmedVerse, markedVerses, records, dayIndex, userId, isCompletedDay, verseLikes, isLikeBusy, handleToggleLike, setIsMemoryModalOpen, handleShareOneVerseClick, handleConfirmVerse, handleToggleMark, handleRequestReselect, handleVerseClick }: BibleContentProps) {
+export default function BibleContent({ readingData, showToast, fontSize, selectedVerse, confirmedVerse, markedVerses, records, dayIndex, userId, isCompletedDay, verseLikes, isLikeBusy, handleToggleLike, setIsMemoryModalOpen, handleShareOneVerseClick, handleConfirmVerse, handleToggleMark, handleRequestReselect, handleVerseClick }: BibleContentProps) {
   const tracks = readingData.tracks;
   const pathname = usePathname();
   const scrollContainerRef = useReadingProgress({ userId, dayIndex, tracks: tracks.map((track) => track.track.type), isReady: tracks.length > 0, isActive: pathname === "/read" });
   const { activeTrackType, stickyHeaderRef, trackRefs } = useActiveReaderTrack(tracks);
   const activeTrack = tracks.find((track) => track.track.type === activeTrackType) ?? tracks[0];
 
+  React.useEffect(() => {
+    const container = scrollContainerRef.current;
+    if (!selectedVerse || !container) return;
+    const expanded = container.querySelector('[data-reader-verse] > button[aria-expanded="true"]')?.parentElement;
+    if (!expanded) return;
+    const overflow = expanded.getBoundingClientRect().bottom - container.getBoundingClientRect().bottom;
+    if (overflow > 0) container.scrollTop += overflow + 12;
+  }, [selectedVerse, scrollContainerRef]);
+
   return (
     <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
       {activeTrack && (
-        <div ref={stickyHeaderRef} data-reader-sticky-header className="relative z-20 flex shrink-0 items-center border-b border-stone-200 bg-stone-100 pl-3 pr-2 dark:border-stone-800 dark:bg-stone-900 min-[360px]:pl-4">
+        <div ref={stickyHeaderRef} data-reader-sticky-header className="relative z-20 flex min-h-[49px] shrink-0 items-center border-b border-stone-200 bg-stone-100 pl-3 pr-2 dark:border-stone-800 dark:bg-stone-900 min-[360px]:pl-4">
           <ReaderQuickNavigation
             readingData={readingData}
             activeTrack={activeTrack}
+            showToast={showToast}
             scrollContainerRef={scrollContainerRef}
             trackRefs={trackRefs}
             hasOneVerse={!!confirmedVerse}
@@ -55,7 +65,7 @@ export default function BibleContent({ readingData, fontSize, selectedVerse, con
           />
         </div>
       )}
-      <div ref={scrollContainerRef} id="bible-content-scroll" className="flex-1 overflow-y-auto overscroll-y-contain flex flex-col">
+      <div ref={scrollContainerRef} id="bible-content-scroll" className="bg-white dark:bg-stone-950 flex-1 overflow-y-auto overscroll-y-contain flex flex-col">
         {tracks.map((track: TrackData) => (
           <div key={track.track.type} id={TRACK_ID_MAP[track.track.type]} className="flex shrink-0 flex-col border-b border-stone-200 pb-10 last:border-b-0 last:pb-[calc(2.5rem+env(safe-area-inset-bottom))] dark:border-stone-800/60" ref={(element) => { if (element) trackRefs.current.set(track.track.type, element); else trackRefs.current.delete(track.track.type); }}>
             <div className="px-4 sm:px-6 py-6 sm:py-8 flex flex-col gap-6" style={{ fontSize: `${fontSize}px`, lineHeight: 1.8 }}>

@@ -19,6 +19,8 @@ for (const key of ['Event', 'document', 'location', 'localStorage', 'HTMLElement
   global[key] = window[key];
 }
 global.ResizeObserver = class { observe() {} disconnect() {} };
+window.matchMedia = () => ({ matches: true });
+window.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
 window.HTMLDialogElement.prototype.close = function () { this.open = false; };
 document.fonts = { ready: Promise.resolve() };
 const root = require('react-dom/client').createRoot(document.getElementById('root'));
@@ -67,7 +69,7 @@ start.setDate(start.getDate() - 128);
 const startDate = [start.getFullYear(), start.getMonth() + 1, start.getDate()].join('-');
 const oneVerse = { book: '시편', chapter: 46, verse: 2, trackType: '시편', reference: '시편 46:2' };
 const records = { 94: { dayIndex: 94, readDate: '2026-12-30', completedAt: '2026-12-30T00:00:00Z', oneVerse } };
-const marks = new Map();
+const marks = new Map([[94, [oneVerse]]]);
 let finishMark;
 let markWrites = 0;
 mock('@/lib/storage', {
@@ -76,6 +78,7 @@ mock('@/lib/storage', {
   fetchOneVerseRecords: async () => records,
   fetchOneVerseRecord: async day => records[day],
   fetchOneVerseCandidates: async day => marks.get(day) ?? [],
+  removeOneVerseCandidate: async day => marks.delete(day),
   saveOneVerseCandidate: (day, verse) => new Promise(resolve => {
     markWrites++;
     finishMark = () => { marks.set(day, [verse]); resolve(true); };
@@ -102,20 +105,49 @@ async function test() {
   await render(Reader);
   await choose(94);
   assert(find('#one-verse-target'), 'reselecting the same day preserves the verse');
+  const target = find('#one-verse-target');
+  assert.equal(target.dataset.oneVerseMarked, 'true');
+  assert(target.classList.contains('dark:bg-[#251e13]'));
+  assert(!target.innerHTML.includes('bg-[#16332b]'), 'One Verse hides the Mark background');
+  const jumps = [];
+  find('#bible-content-scroll').scrollTo = options => jumps.push(options.top);
+  target.getBoundingClientRect = () => ({ top: 620, height: 100 });
+  await click(find('[aria-label="오늘의 One Verse로 이동"]'));
+  await click(find('[aria-label^="다음 Mark"]'));
+  assert.deepEqual(jumps, [620, 620], 'both buttons still navigate to the same verse');
+  assert.match(find('[role=status]').textContent, /Mark 1\/1 · 시편 46편 2절/);
+  await click(target.querySelector('button[aria-expanded]'));
+  assert.match(target.textContent, /지정 해제Mark 해제/);
+  assert.match(target.textContent, /마음새김발자국나눔/);
+  assert(!find('[aria-label^="10일"]'));
+  await click(target.querySelector('button[aria-pressed="true"]'));
+  assert(!target.hasAttribute('data-one-verse-marked'));
+  assert.equal(target.querySelector('button[aria-expanded]').getAttribute('aria-expanded'), 'false');
   assert(find('[aria-label="오늘의 One Verse로 이동"]'));
+  assert(find('[aria-label^="Mark 0개"]'));
 
   await show();
+  assert(find('#day-selector-sheet').open);
+  assert.match(find('#day-selector-sheet').textContent, /12월 30일 통독 완료/);
   assert(!dayButton(129).classList.contains('opacity-40'));
   assert(dayButton(130).classList.contains('opacity-40'));
   await click(dayButton(129));
   assert.equal(current(), 'Day 129');
+  assert(find('[aria-label="1일 다음으로 이동"]').disabled);
+  const emptyMark = find('[aria-label^="Mark 0개"]');
+  assert.equal(emptyMark.textContent, '0');
+  await click(emptyMark);
+  assert.match(find('[role=status]').textContent, /Mark를 선택/);
+  await click(find('[aria-label^="One Verse 미지정"]'));
+  assert.match(find('[role=status]').textContent, /One Verse를 지정/);
   await choose(150);
   assert.match(find('[role=status]').textContent, /21일 뒤/);
   assert.equal(current(), 'Day 129');
   assert.equal(location.search + location.hash, '?day=129&from=home#reading');
 
   await show();
-  await click(find('#day-selector-sheet button'));
+  await click(Array.from(document.querySelectorAll('#day-selector-sheet button'))
+    .find(button => button.textContent.includes('마지막으로 읽은 본문')));
   assert.equal(current(), 'Day ' + resume);
   const row = find('[data-reader-verse]');
   await click(row.querySelector('button'));
@@ -143,6 +175,8 @@ async function test() {
   window.history.replaceState(null, '', '/read');
   await render(Reader);
   assert.equal(current(), 'Day ' + resume);
+  await choose(1);
+  assert(find('[aria-label="1일 이전으로 이동"]').disabled);
   console.log('Reader navigation, completion, resume and delayed Mark checks passed.');
 }
 test().catch(error => { console.error(error); process.exitCode = 1; }).finally(async () => {

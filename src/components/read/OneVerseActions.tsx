@@ -9,10 +9,9 @@ interface ConfirmedOneVerseActionsProps {
   record?: DayRecord;
   onOpenMemory: () => void;
   onShare: (record: ShareableOneVerseRecord) => void;
-  onRequestReselect: () => void;
 }
 
-export function ConfirmedOneVerseActions({ verse, dayIndex, record, onOpenMemory, onShare, onRequestReselect }: ConfirmedOneVerseActionsProps) {
+export function ConfirmedOneVerseActions({ verse, dayIndex, record, onOpenMemory, onShare }: ConfirmedOneVerseActionsProps) {
   const router = useRouter();
   const isMemorized = verse.isMemorized;
   const openShare = (event: React.MouseEvent) => {
@@ -25,38 +24,46 @@ export function ConfirmedOneVerseActions({ verse, dayIndex, record, onOpenMemory
     });
   };
 
+  const actionStyle = "flex min-h-11 items-center justify-center gap-1 rounded-lg text-xs font-medium hover:bg-stone-500/10";
   return (
-    <>
-      <div className="mt-4 grid grid-cols-3 gap-2 border-t border-stone-200 pt-3 pl-[2ch] sm:pl-[2.5ch] dark:border-stone-800/50">
-        <button type="button" onClick={(event) => { event.stopPropagation(); onOpenMemory(); }} className={`min-h-11 min-w-0 rounded-lg border text-xs font-bold flex items-center justify-center gap-1 transition-colors ${isMemorized ? "border-amber-200 bg-amber-50 text-amber-600 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-900/30 dark:text-amber-400" : "border-stone-200 bg-white text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700"}`}>
-          <Heart size={15} />마음새김
-        </button>
-        <button type="button" onClick={(event) => { event.stopPropagation(); router.push(`/memo?day=${dayIndex}&mode=${verse.memo ? "view" : "edit"}`); }} className="min-h-11 min-w-0 rounded-lg border border-stone-200 bg-white text-xs font-bold text-stone-700 flex items-center justify-center gap-1 transition-colors hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700">
-          <Footprints size={15} />발자국
-        </button>
-        <button type="button" onClick={openShare} className="min-h-11 min-w-0 rounded-lg border border-stone-200 bg-white text-xs font-bold text-stone-700 flex items-center justify-center gap-1 transition-colors hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700"><HeartHandshake size={15} />나눔</button>
-      </div>
-      <div className="mt-2 pl-[2ch] sm:pl-[2.5ch]">
-        <button type="button" onClick={(event) => { event.stopPropagation(); onRequestReselect(); }} className="min-h-11 px-3 text-xs font-bold text-stone-500 underline underline-offset-4 transition-colors hover:text-stone-700 dark:text-stone-400 dark:hover:text-stone-200">
-          다시 선택하기
-        </button>
-      </div>
-    </>
+    <div className="mt-3 grid grid-cols-3 gap-1 border-t border-amber-200 pt-1 dark:border-[#50391f]">
+      <button type="button" onClick={onOpenMemory}
+        className={`${actionStyle} ${isMemorized ? "text-amber-800 dark:text-[#efbe62]" : ""}`}>
+        <Heart size={15} fill={isMemorized ? "currentColor" : "none"} />마음새김
+      </button>
+      <button type="button" onClick={() => router.push(`/memo?day=${dayIndex}&mode=${verse.memo ? "view" : "edit"}`)} className={actionStyle}>
+        <Footprints size={15} />발자국
+      </button>
+      <button type="button" onClick={openShare} className={actionStyle}>
+        <HeartHandshake size={15} />나눔
+      </button>
+    </div>
   );
 }
 
 interface SelectedOneVerseActionsProps {
   verse: OneVerse;
   isMarked: boolean;
+  mode: "select" | "change" | "clear";
   onToggleMark: (verse: OneVerse, event: React.MouseEvent) => void;
   onConfirm: (verse: OneVerse, event: React.MouseEvent) => void;
 }
 
-export function SelectedOneVerseActions({ verse, isMarked, onToggleMark, onConfirm }: SelectedOneVerseActionsProps) {
+export function SelectedOneVerseActions({ verse, mode, isMarked, onToggleMark, onConfirm }: SelectedOneVerseActionsProps) {
+  const buttonStyle = "flex min-h-11 items-center justify-center gap-1 rounded-lg border text-[13px] font-semibold transition-colors active:opacity-80";
   return (
-    <div className="mt-3 grid grid-cols-2 gap-2 pl-[2.5ch] sm:pl-[3ch]">
-      <button type="button" onClick={(event) => onConfirm(verse, event)} className="flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-sky-500 bg-sky-600 px-3 py-2 text-sm font-bold text-white shadow-sm transition-colors hover:bg-sky-700"><Pin size={18} strokeWidth={2} />One Verse</button>
-      <button type="button" onClick={(event) => onToggleMark(verse, event)} className={`flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-lg border px-3 py-2 text-sm font-bold shadow-sm transition-colors ${isMarked ? "border-amber-400 bg-amber-200/80 text-amber-950 hover:bg-amber-300 dark:border-amber-500 dark:bg-amber-900/60 dark:text-amber-100 dark:hover:bg-amber-800" : "border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-300 dark:hover:bg-amber-900/60"}`}><Highlighter size={18} strokeWidth={2} />{isMarked ? "Mark 해제" : "Mark"}</button>
+    <div className="mt-2 grid grid-cols-2 gap-2 min-[360px]:pl-6">
+      <button type="button" onClick={event => onConfirm(verse, event)}
+        className={`${buttonStyle} border-amber-300 bg-amber-100 text-amber-900 dark:border-[#826031] dark:bg-[#47331a] dark:text-[#ffda8d]`}>
+        <Pin size={16} aria-hidden />
+        {mode === "clear" ? "지정 해제" : mode === "change" ? "One Verse 변경" : "One Verse 지정"}
+      </button>
+      <button type="button" aria-pressed={isMarked} onClick={event => onToggleMark(verse, event)}
+        className={`${buttonStyle} ${isMarked
+          ? "border-emerald-600 bg-emerald-700 text-white dark:border-[#169274] dark:bg-[#085341] dark:text-emerald-50"
+          : "border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-[#0e6952] dark:bg-[#073028] dark:text-emerald-200"}`}>
+        <Highlighter size={16} aria-hidden />{isMarked ? "Mark 해제" : "Mark"}
+      </button>
     </div>
   );
 }

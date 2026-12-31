@@ -61,9 +61,13 @@ export function useBibleReader() {
   const headerRef = useRef<HTMLElement>(null);
   const [headerHeight, setHeaderHeight] = useState<number>(64);
 
-  const showToast = (msg: string) => {
+  const toastTimer = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => () => clearTimeout(toastTimer.current), []);
+
+  const showToast = (msg: string, duration = 3000) => {
+    clearTimeout(toastTimer.current);
     setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3000);
+    toastTimer.current = setTimeout(() => setToastMessage(null), duration);
   };
 
   useEffect(() => {
@@ -257,9 +261,6 @@ export function useBibleReader() {
       reference: `${book} ${chapter}:${verse}`
     };
 
-    const isConfirmed = confirmedVerse?.book === book && confirmedVerse?.chapter === chapter && confirmedVerse?.verse === verse;
-    if (isConfirmed) return;
-
     const isSelected = selectedVerse?.book === book && selectedVerse?.chapter === chapter && selectedVerse?.verse === verse;
     if (isSelected) {
       setSelectedVerse(null);
@@ -299,7 +300,8 @@ export function useBibleReader() {
         const other = current.filter(candidate => !isSameVerse(candidate, verse));
         return isCandidate ? other : [...other, verse];
       });
-      showToast(isCandidate ? "마킹을 해제했습니다." : "구절을 마킹했습니다.");
+      setSelectedVerse(current => current && isSameVerse(current, verse) ? null : current);
+      showToast(`${isCandidate ? "Mark 해제" : "Mark 추가"} · ${verse.reference}`, 1700);
     } finally {
       markWrites.current.delete(key);
     }

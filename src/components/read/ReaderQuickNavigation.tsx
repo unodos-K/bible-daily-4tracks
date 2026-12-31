@@ -7,11 +7,11 @@ const TRACK_ICONS: Record<string, LucideIcon> = {
   구약: BookOpen, 신약: BookMarked, 시편: Music2, 잠언: Lightbulb,
 };
 
-function TrackLabel({ type }: { type: string }) {
+function TrackLabel({ type, colored = false }: { type: string; colored?: boolean }) {
   const Icon = TRACK_ICONS[type] ?? BookOpen;
   const info = TRACK_INFO[type as keyof typeof TRACK_INFO];
   return (
-    <span className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap ${info?.badgeText ?? ""}`}>
+    <span className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap ${colored ? info?.badgeText ?? "" : "text-stone-700 dark:text-stone-300"}`}>
       <Icon size={18} aria-hidden />{type}
     </span>
   );
@@ -24,10 +24,11 @@ interface ReaderQuickNavigationProps {
   trackRefs: RefObject<Map<string, HTMLDivElement>>;
   hasOneVerse: boolean;
   markCount: number;
+  showToast: (message: string, duration?: number) => void;
 }
 
 export default function ReaderQuickNavigation({
-  readingData, activeTrack, scrollContainerRef, trackRefs, hasOneVerse, markCount,
+  readingData, activeTrack, scrollContainerRef, trackRefs, hasOneVerse, markCount, showToast,
 }: ReaderQuickNavigationProps) {
   const sheet = useRef<HTMLDialogElement>(null);
   const nextMark = useRef(0);
@@ -47,12 +48,27 @@ export default function ReaderQuickNavigation({
     });
   }
 
+  function jumpToVerse(target: HTMLElement, label: string) {
+    navigate(target, "center");
+    const { book, chapter, verse } = target.dataset;
+    showToast(`${label} · ${book} ${chapter}${book === "시편" ? "편" : "장"} ${verse}절`, 1700);
+  }
+
+  function goToOneVerse() {
+    const target = scrollContainerRef.current?.querySelector<HTMLElement>("#one-verse-target");
+    if (hasOneVerse && target) jumpToVerse(target, "One Verse");
+    else showToast("구절을 누르고 One Verse를 지정해 보세요.");
+  }
+
   function goToNextMark() {
     const marks = scrollContainerRef.current?.querySelectorAll<HTMLElement>('[data-one-verse-marked="true"]');
-    if (!marks?.length) return;
-    navigate(marks[nextMark.current % marks.length], "center");
-    nextMark.current = (nextMark.current + 1) % marks.length;
+    if (!marks?.length) return showToast("구절을 누르고 Mark를 선택해 보세요.");
+    const index = nextMark.current % marks.length;
+    jumpToVerse(marks[index], `Mark ${index + 1}/${marks.length}`);
+    nextMark.current = (index + 1) % marks.length;
   }
+
+  const inactive = "text-stone-500 dark:text-[#97918d]";
 
   return (
     <>
@@ -69,24 +85,19 @@ export default function ReaderQuickNavigation({
         <ChevronDown size={16} aria-hidden className="shrink-0 text-stone-500 dark:text-stone-400" />
       </button>
 
-      {(hasOneVerse || markCount > 0) && (
-        <div className="ml-1 flex shrink-0 items-center before:mr-1 before:h-5 before:w-px before:bg-stone-300 dark:before:bg-stone-700">
-          {hasOneVerse && (
-            <button type="button" aria-label="오늘의 One Verse로 이동"
-              onClick={() => navigate(scrollContainerRef.current?.querySelector<HTMLElement>("#one-verse-target"), "center")}
-              className="flex h-11 w-11 items-center justify-center rounded-lg text-amber-700 active:bg-amber-500/10 dark:text-amber-400">
-              <Pin size={20} aria-hidden />
-            </button>
-          )}
-          {markCount > 0 && (
-            <button type="button" aria-label={`다음 Mark로 이동, 총 ${markCount}개`} onClick={goToNextMark}
-              className="flex h-11 min-w-11 items-center justify-center gap-1 rounded-lg px-1 text-emerald-700 active:bg-emerald-500/10 dark:text-emerald-300">
-              <Highlighter size={20} aria-hidden />
-              <span className="text-xs font-semibold tabular-nums">{markCount}</span>
-            </button>
-          )}
-        </div>
-      )}
+      <div className="ml-1 flex shrink-0 items-center before:mr-1 before:h-5 before:w-px before:bg-stone-300 dark:before:bg-stone-700">
+        <button type="button" aria-label={hasOneVerse ? "오늘의 One Verse로 이동" : "One Verse 미지정, 지정 방법 보기"}
+          onClick={goToOneVerse}
+          className={`flex h-11 w-11 items-center justify-center rounded-lg active:bg-stone-500/10 ${hasOneVerse ? "text-amber-700 dark:text-[#efbe62]" : inactive}`}>
+          <Pin size={20} aria-hidden className={hasOneVerse ? "fill-current [fill-opacity:0.2]" : ""} />
+        </button>
+        <button type="button" aria-label={markCount ? `다음 Mark로 이동, 총 ${markCount}개` : "Mark 0개, 표시 방법 보기"}
+          onClick={goToNextMark}
+          className={`flex h-11 min-w-[50px] items-center justify-center gap-1 rounded-lg px-1 active:bg-stone-500/10 ${markCount ? "text-emerald-700 dark:text-[#80d8b3]" : inactive}`}>
+          <Highlighter size={20} aria-hidden className={markCount ? "fill-current [fill-opacity:0.2]" : ""} />
+          <span className="text-[13px] font-semibold tabular-nums">{markCount}</span>
+        </button>
+      </div>
 
       <dialog
         ref={sheet}
@@ -114,7 +125,7 @@ export default function ReaderQuickNavigation({
               }}
               className="flex min-h-14 w-full items-center gap-4 rounded-xl px-3 py-2 text-left text-sm font-medium hover:bg-stone-500/10 aria-[current=location]:bg-stone-500/15"
             >
-              <TrackLabel type={track.type} />
+              <TrackLabel type={track.type} colored />
               <span className="min-w-0 flex-1 break-keep">{track.range}</span>
               {track.type === type && <Check size={18} aria-hidden />}
             </button>
