@@ -97,7 +97,7 @@ function Collection({ user }: { user: AuthUser }) {
 
   return (
     <div data-v2-archive className="flex min-h-0 w-full flex-1 flex-col text-stone-900 dark:text-stone-100">
-      <header data-v2-standard-header className="shrink-0 border-b border-stone-200 px-4 pb-3 pt-[calc(1rem+env(safe-area-inset-top))] dark:border-stone-800 sm:px-6">
+      <header data-v2-standard-header className="shrink-0 border-b border-stone-200 px-4 pb-3 pt-4 dark:border-stone-800 sm:px-6">
         <div className="flex items-center">
           {detail && <button type="button" aria-label="목록으로 돌아가기" onClick={back} className={`${iconButton} -ml-3`}><ChevronLeft /></button>}
           <h1 className="text-2xl font-black tracking-tight">One Verse</h1>

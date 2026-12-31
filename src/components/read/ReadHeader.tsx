@@ -21,7 +21,7 @@ export default function ReadHeader({
   return (
     <header
       ref={headerRef}
-      className="flex shrink-0 items-center justify-center gap-2 bg-white pb-1 pt-[calc(0.3125rem+env(safe-area-inset-top))] dark:bg-stone-950"
+      className="flex shrink-0 items-center justify-center gap-2 bg-white pb-1 pt-[0.3125rem] dark:bg-stone-950"
     >
       <button type="button" onClick={() => handleSetDay(dayIndex - 1)} disabled={dayIndex <= 1}
         aria-label="1일 이전으로 이동" className={stepStyle}>

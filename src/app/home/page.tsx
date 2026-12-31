@@ -218,7 +218,7 @@ export default function HomePage() {
   return (
     <div data-v2-home className="w-full min-h-full flex flex-col items-center bg-transparent pb-10">
       <div className="w-full max-w-xl flex flex-col">
-        <main className="flex flex-col gap-6 px-6 pb-6 pt-[calc(1.25rem+env(safe-area-inset-top))]">
+        <main className="flex flex-col gap-6 px-6 pb-6 pt-5">
           {isLoading ? (
             <DashboardSkeleton />
           ) : (
