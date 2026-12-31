@@ -11,7 +11,8 @@ interface ReadHeaderProps {
   headerRef: RefObject<HTMLElement>;
 }
 
-const stepStyle = "flex h-11 w-11 items-center justify-center rounded-full text-stone-700 hover:bg-stone-500/10 disabled:opacity-30 dark:text-stone-300";
+const feedback = "enabled:active:opacity-60 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-stone-500/10";
+const stepStyle = `flex h-11 w-11 items-center justify-center rounded-full text-stone-700 disabled:opacity-30 dark:text-stone-300 ${feedback}`;
 
 export default function ReadHeader({
   dayIndex, handleSetDay, isDaySelectorOpen, setIsDaySelectorOpen,
@@ -33,7 +34,7 @@ export default function ReadHeader({
           aria-haspopup="dialog"
           aria-expanded={isDaySelectorOpen}
           aria-controls="day-selector-sheet"
-          className="flex min-h-11 min-w-[113px] items-center justify-center gap-1.5 rounded-lg px-1 text-lg font-bold tabular-nums tracking-tight text-stone-800 hover:bg-stone-500/10 dark:text-stone-100"
+          className={`flex min-h-11 min-w-[113px] items-center justify-center gap-1.5 rounded-lg px-1 text-lg font-bold tabular-nums tracking-tight text-stone-800 dark:text-stone-100 ${feedback}`}
           onClick={() => setIsDaySelectorOpen(true)}
         >
           Day {dayIndex}

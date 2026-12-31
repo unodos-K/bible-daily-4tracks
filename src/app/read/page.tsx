@@ -280,7 +280,7 @@ export default function BibleViewerPage() {
         handleConfirmReselect={handleConfirmReselect}
       />
 
-      <div className="relative mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col overflow-hidden bg-white shadow-2xl dark:bg-stone-900">
+      <div className="relative mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col overflow-hidden bg-white sm:shadow-2xl dark:bg-stone-900">
         
         {/* 상단 네비게이터 */}
         <ReadHeader

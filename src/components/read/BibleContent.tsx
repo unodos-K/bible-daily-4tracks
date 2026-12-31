@@ -68,7 +68,7 @@ export default function BibleContent({ readingData, showToast, fontSize, selecte
       <div ref={scrollContainerRef} id="bible-content-scroll" className="bg-white dark:bg-stone-950 flex-1 overflow-y-auto overscroll-y-contain flex flex-col">
         {tracks.map((track: TrackData) => (
           <div key={track.track.type} id={TRACK_ID_MAP[track.track.type]} className="flex shrink-0 flex-col border-b border-stone-200 pb-10 last:border-b-0 last:pb-[calc(2.5rem+env(safe-area-inset-bottom))] dark:border-stone-800/60" ref={(element) => { if (element) trackRefs.current.set(track.track.type, element); else trackRefs.current.delete(track.track.type); }}>
-            <div className="px-4 sm:px-6 py-6 sm:py-8 flex flex-col gap-6" style={{ fontSize: `${fontSize}px`, lineHeight: 1.8 }}>
+            <div className="pl-2 pr-4 sm:px-6 py-6 sm:py-8 flex flex-col gap-6" style={{ fontSize: `${fontSize}px`, lineHeight: 1.8 }}>
               {track.chapters.map((chapter) => (
                 <div key={`${chapter.name}-${chapter.chapter}`} className="flex flex-col">
                   <h3 className="font-bold mb-4 px-2 text-stone-800 dark:text-stone-200 border-b border-stone-200 dark:border-stone-800 pb-2">{chapter.name} {chapter.chapter}{chapter.chapterUnit || (chapter.name === "시편" ? "편" : "장")}</h3>

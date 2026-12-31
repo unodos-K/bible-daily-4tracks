@@ -46,7 +46,7 @@ export default function BibleVerseRow({ trackType, book, chapter, verse, fontSiz
     ? "text-amber-700 dark:text-[#efbe62] font-bold"
     : isSelected ? "font-bold" : "text-stone-500 font-semibold dark:text-stone-400";
   const markClass = isMarked && !isConfirmed
-    ? "rounded bg-emerald-200/60 px-0.5 dark:bg-[#16332b] dark:text-[#def4ea]"
+    ? "-mx-0.5 rounded bg-emerald-200/60 px-0.5 dark:bg-[#16332b] dark:text-[#def4ea]"
     : "";
 
   return (
@@ -68,7 +68,12 @@ export default function BibleVerseRow({ trackType, book, chapter, verse, fontSiz
         onClick={() => onVerseClick(trackType, book, chapter, verse.verse, verse.rawText, verse.displayText, verse.chunks)}
         className="flex min-h-11 items-start w-full rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-stone-900"
       >
-        <span className={`inline-block min-w-[2.5ch] mr-2 sm:mr-3 select-none mt-[0.1em] text-right ${verseNumberClass}`} style={{ fontSize: `${Math.max(fontSize * 0.7, 10)}px` }}>{verse.verse}</span>
+        <span
+          className={`mr-2 min-w-[2.5ch] shrink-0 select-none text-right tabular-nums sm:mr-3 ${verseNumberClass}`}
+          style={{ fontSize: `${Math.max(fontSize * 0.7, 10)}px`, lineHeight: "1lh" }}
+        >
+          {verse.verse}
+        </span>
         <span className={`flex-1 ${markClass}`}>{verse.displayText}</span>
       </button>
       {isSelected && (
