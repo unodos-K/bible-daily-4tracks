@@ -2,15 +2,16 @@
 import NotificationBell from '@/components/notifications/NotificationBell';
 
 import React from "react";
-import { AlertCircle, ArrowRight, BookOpen, CalendarDays, CheckCircle2, Footprints, Heart, Pin } from "lucide-react";
+import Link from "next/link";
+import { AlertCircle, ArrowRight, BookOpen, CalendarDays, CheckCircle2, ChevronDown, Footprints, Heart, Pin } from "lucide-react";
 import { useHomeDashboard } from "@/hooks/useHomeDashboard";
 import { calculateDaysSince, clampReadingDay } from "@/hooks/bible-reader/dayUtils";
-import { getLastRecordDay, getReadingProgress } from "@/lib/readingRecords";
+import { getReadingProgress } from "@/lib/readingRecords";
 import ScheduleBottomSheet from "@/components/home/ScheduleBottomSheet";
 import OneVerseJourney from "@/components/home/OneVerseJourney";
 import SplashScreen from "@/components/home/SplashScreen";
 import { formatSchedule } from "@/lib/bibleFormat";
-import type { OneVerseRecordsMap, ReadRecordsMap } from "@/lib/storage";
+import type { OneVerseRecordsMap } from "@/lib/storage";
 import scheduleData from "@/data/Bible_Reading_Schedule_365.json";
 
 function getSafeDayIndex(dayIndex: number) {
@@ -21,17 +22,54 @@ function getScheduleParts(dayIndex: number) {
   return formatSchedule(scheduleData[getSafeDayIndex(dayIndex) - 1]);
 }
 
-function ScheduleBadges({ parts }: { parts: ReturnType<typeof formatSchedule> }) {
+function ReadingAction({ day, mode }: { day: number; mode: "today" | "resume" | "resumeToday" }) {
+  const [expanded, setExpanded] = React.useState(false);
+  const panelId = React.useId();
+  const today = mode !== "resume";
+  const Icon = today ? CalendarDays : BookOpen;
+  const label = { today: "오늘 본문 읽기", resume: "이어서 읽기", resumeToday: "오늘 이어서 읽기" }[mode];
+  const title = today ? "오늘의 분량" : "마지막 읽은 본문";
+
   return (
-    <div className="flex flex-wrap gap-1.5">
-      {parts.map((part) => (
-        <span
-          key={part.category}
-          className="rounded-md bg-stone-100 px-2 py-1 text-sm font-bold text-stone-800 dark:bg-stone-800 dark:text-stone-100"
+    <div>
+      <div
+        data-v2-home-read-primary={today || undefined}
+        data-v2-home-read-secondary={!today || undefined}
+        className={`flex min-h-14 rounded-xl border shadow-sm ${today
+          ? "border-transparent bg-emerald-700 text-white dark:bg-emerald-800"
+          : "border-emerald-600 bg-emerald-50 text-emerald-900 dark:border-emerald-600 dark:bg-emerald-950 dark:text-emerald-100"}`}
+      >
+        <Link
+          href={`/read?day=${day}`}
+          prefetch={false}
+          className="flex min-w-0 flex-1 items-center gap-2 rounded-l-xl px-3 py-3 hover:bg-black/5 active:bg-black/10 focus-visible:outline-offset-2 sm:px-4"
         >
-          {part.text}
-        </span>
-      ))}
+          <Icon size={20} className="shrink-0" aria-hidden="true" />
+          <span className="break-keep text-base font-extrabold">{label}</span>
+          <span className="ml-auto shrink-0 text-xs font-medium tabular-nums">Day {day}</span>
+        </Link>
+        <button
+          type="button"
+          aria-label={`${title} Day ${day} ${expanded ? "접기" : "펼치기"}`}
+          aria-expanded={expanded}
+          aria-controls={panelId}
+          onClick={() => setExpanded(!expanded)}
+          className="relative flex w-12 shrink-0 items-center justify-center rounded-r-xl hover:bg-black/5 active:bg-black/10 focus-visible:outline-offset-2"
+        >
+          <span aria-hidden="true" className="absolute left-0 h-6 w-px bg-current opacity-25" />
+          <ChevronDown size={20} aria-hidden="true" className={`motion-safe:transition-transform ${expanded ? "rotate-180" : ""}`} />
+        </button>
+      </div>
+      <div id={panelId} hidden={!expanded} className="px-1 pb-1 pt-3">
+        <p className="mb-2 text-xs font-medium text-stone-600 dark:text-stone-400">{title}</p>
+        <ul className="flex flex-wrap gap-1.5">
+          {getScheduleParts(day).map((part) => (
+            <li key={part.category} className="rounded-md bg-stone-100 px-2 py-1 text-sm font-bold text-stone-800 dark:bg-stone-800 dark:text-stone-100">
+              <span className="sr-only">{part.category} </span>{part.text}
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }
@@ -66,13 +104,6 @@ function getIncompletePastReadings(oneVerseRecords: OneVerseRecordsMap, currentD
       Boolean(record.readDate || record.oneVerse)
     ))
     .sort((a, b) => a.dayIndex - b.dayIndex);
-}
-
-function getLastReadingParts(records: ReadRecordsMap) {
-  const hasRecords = Object.keys(records).length > 0;
-  if (!hasRecords) return [];
-  const lastDay = getLastRecordDay(records);
-  return getScheduleParts(lastDay);
 }
 
 function getTodayStatus(isTodayRead: boolean, pastMissedDays: number) {
@@ -110,9 +141,9 @@ function DashboardSkeleton() {
         <div className="h-4 w-32 rounded bg-stone-200 dark:bg-stone-800" />
         <div className="h-24 w-full rounded bg-stone-100 dark:bg-stone-900" />
       </div>
-      <div className="grid grid-cols-2 gap-3">
-        <div className="h-36 rounded-xl bg-stone-100 dark:bg-stone-900" />
-        <div className="h-36 rounded-xl bg-stone-100 dark:bg-stone-900" />
+      <div className="space-y-3">
+        <div className="h-14 rounded-xl bg-stone-100 dark:bg-stone-900" />
+        <div className="h-14 rounded-xl bg-stone-100 dark:bg-stone-900" />
       </div>
       <div className="h-40 rounded-xl bg-stone-100 dark:bg-stone-900" />
     </div>
@@ -126,8 +157,7 @@ export default function HomePage() {
     records,
     oneVerseRecords,
     authUser,
-    
-    nextUnreadDay,
+    lastReadingDay: resumeDay,
     isScheduleSheetOpen,
     setIsScheduleSheetOpen,
     isLoading,
@@ -162,10 +192,8 @@ export default function HomePage() {
 
   const { totalReadDays, achievementRate, memorizedCount } = getReadingProgress(records);
   const daysSince = settings ? clampReadingDay(calculateDaysSince(settings.startDate)) : 1;
-  const todayParts = getScheduleParts(daysSince);
   const latestOneVerseRecord = getLatestOneVerseRecord(oneVerseRecords);
   const latestOneVerse = latestOneVerseRecord?.oneVerse ?? null;
-  const lastReadingParts = getLastReadingParts(records);
   const footprintCount = countFootprints(oneVerseRecords);
   const incompletePastReadings = getIncompletePastReadings(oneVerseRecords, daysSince);
   const visibleIncompleteReadings = incompletePastReadings.slice(0, 3);
@@ -236,50 +264,11 @@ export default function HomePage() {
                 )}
               </section>
 
-              <section data-v2-home-reading className="space-y-4">
-                <div className="grid grid-cols-2 gap-3">
-                  <article className="flex min-h-44 flex-col justify-between rounded-xl border border-stone-200 bg-white p-4 shadow-sm dark:border-stone-800 dark:bg-stone-900">
-                    <div className="space-y-2">
-                      <p className="text-xs font-bold text-stone-500 dark:text-stone-400">마지막 읽은 본문</p>
-                      {lastReadingParts.length > 0 ? (
-                        <ScheduleBadges parts={lastReadingParts} />
-                      ) : (
-                        <p className="break-keep text-sm font-bold leading-snug text-stone-600 dark:text-stone-400">아직 읽기 전</p>
-                      )}
-                    </div>
-                    <button
-                      data-v2-home-read-secondary
-                      type="button"
-                      onClick={() => {
-                        if (Object.keys(records).length === 0) {
-                          alert("아직 읽은 기록이 없어요. 오늘 진도부터 시작해 보세요!");
-                          return;
-                        }
-                        router.push("/read?day=" + nextUnreadDay);
-                      }}
-                      className="mt-4 flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-stone-200 bg-stone-100 px-2 text-sm font-bold text-stone-700 transition-colors hover:bg-stone-200 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
-                    >
-                      <BookOpen size={17} />
-                      <span className="whitespace-nowrap">이어서 읽기</span>
-                    </button>
-                  </article>
-
-                  <article className="flex min-h-44 flex-col justify-between rounded-xl border border-stone-200 bg-white p-4 shadow-sm dark:border-stone-800 dark:bg-stone-900">
-                    <div className="space-y-2">
-                      <p className="text-xs font-bold text-stone-500 dark:text-stone-400">오늘의 분량</p>
-                      <ScheduleBadges parts={todayParts} />
-                    </div>
-                    <button
-                      data-v2-home-read-primary
-                      type="button"
-                      onClick={() => router.push("/read?day=" + daysSince)}
-                      className="mt-4 flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-emerald-500 to-emerald-600 px-2 text-sm font-black text-white shadow-sm shadow-emerald-500/20 transition-colors hover:from-emerald-600 hover:to-emerald-700"
-                    >
-                      <CalendarDays size={17} />
-                      <span className="whitespace-nowrap">오늘 분량 읽기</span>
-                    </button>
-                  </article>
-                </div>
+              <section data-v2-home-reading aria-label="말씀 읽기" className="space-y-3">
+                <ReadingAction day={daysSince} mode={resumeDay === daysSince ? "resumeToday" : "today"} />
+                {resumeDay && resumeDay !== daysSince && (
+                  <ReadingAction day={resumeDay} mode="resume" />
+                )}
               </section>
 
               <section data-v2-home-journey className="space-y-5 rounded-xl border border-stone-200 bg-white p-5 shadow-sm dark:border-stone-800 dark:bg-stone-900">

@@ -9,7 +9,20 @@ import {
   OneVerseRecordsMap,
 } from "@/lib/storage";
 import { useAuth } from "@/components/AuthProvider";
-import { getNextUnreadDay } from "@/lib/readingRecords";
+import { getLastReadingDay } from "@/lib/readingProgress";
+import { getMaxAllowedDay } from "@/hooks/bible-reader/dayUtils";
+
+function getResumeDay(userId: string, settings: ReadingSettings, records: ReadRecordsMap) {
+  const maxDay = getMaxAllowedDay(settings, records);
+  const savedDay = getLastReadingDay(userId);
+  if (savedDay && savedDay <= maxDay) return savedDay;
+
+  // 기기에 읽던 위치가 없으면 가장 최근에 완료한 본문을 엽니다.
+  const latest = Object.values(records)
+    .filter(record => record.dayIndex >= 1 && record.dayIndex <= maxDay)
+    .sort((a, b) => Date.parse(b.completedAt) - Date.parse(a.completedAt))[0];
+  return latest?.dayIndex ?? null;
+}
 
 export function useHomeDashboard() {
   const router = useRouter();
@@ -19,7 +32,7 @@ export function useHomeDashboard() {
   const [oneVerseRecords, setOneVerseRecords] = useState<OneVerseRecordsMap>({});
   const { authUser, isAuthLoading } = useAuth();
   const [isClient, setIsClient] = useState(false);
-  const [nextUnreadDay, setNextUnreadDay] = useState(1);
+  const [lastReadingDay, setLastReadingDay] = useState<number | null>(null);
   const [isScheduleSheetOpen, setIsScheduleSheetOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const targetDayRef = useRef<HTMLDivElement>(null);
@@ -28,7 +41,7 @@ export function useHomeDashboard() {
     setSettings(null);
     setRecords({});
     setOneVerseRecords({});
-    setNextUnreadDay(1);
+    setLastReadingDay(null);
   }, []);
 
   const loadDashboard = useCallback(async (showLoading = true) => {
@@ -44,7 +57,7 @@ export function useHomeDashboard() {
         ]);
         setRecords(r);
         setOneVerseRecords(oneVerseR);
-        setNextUnreadDay(getNextUnreadDay(r));
+        setLastReadingDay(getResumeDay(authUser.id, s, r));
       } else {
         clearDashboard();
       }
@@ -85,7 +98,7 @@ export function useHomeDashboard() {
     oneVerseRecords,
     authUser,
     isClient,
-    nextUnreadDay,
+    lastReadingDay,
     isScheduleSheetOpen,
     setIsScheduleSheetOpen,
     isLoading,
