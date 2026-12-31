@@ -3,7 +3,7 @@ import NotificationBell from '@/components/notifications/NotificationBell';
 
 import React from "react";
 import Link from "next/link";
-import { AlertCircle, ArrowRight, BookOpen, CalendarDays, CheckCircle2, ChevronDown, Footprints, Heart, Pin, Settings } from "lucide-react";
+import { AlertCircle, ArrowRight, BookMarked, BookOpen, CalendarDays, CheckCircle2, ChevronDown, ChevronRight, Footprints, Heart, Pin, Settings } from "lucide-react";
 import { useHomeDashboard } from "@/hooks/useHomeDashboard";
 import { calculateDaysSince, clampReadingDay } from "@/hooks/bible-reader/dayUtils";
 import { getReadingProgress } from "@/lib/readingRecords";
@@ -132,12 +132,12 @@ function getTodayStatus(isTodayRead: boolean, pastMissedDays: number) {
 
 function DashboardSkeleton() {
   return (
-    <div className="flex w-full animate-pulse flex-col gap-8">
-      <div className="space-y-3">
+    <div className="flex w-full animate-pulse flex-col gap-6">
+      <div className="space-y-1">
         <div className="h-4 w-40 rounded bg-stone-200 dark:bg-stone-800" />
-        <div className="h-7 w-72 max-w-full rounded bg-stone-200 dark:bg-stone-800" />
+        <div className="h-6 w-56 max-w-full rounded bg-stone-200 dark:bg-stone-800" />
       </div>
-      <div className="space-y-4 border-y border-stone-200 py-7 dark:border-stone-800">
+      <div className="space-y-3 border-y border-stone-200 py-5 dark:border-stone-800">
         <div className="h-4 w-32 rounded bg-stone-200 dark:bg-stone-800" />
         <div className="h-24 w-full rounded bg-stone-100 dark:bg-stone-900" />
       </div>
@@ -218,13 +218,18 @@ export default function HomePage() {
   return (
     <div data-v2-home className="w-full min-h-full flex flex-col items-center bg-transparent pb-10">
       <div className="w-full max-w-xl flex flex-col">
-        <main className="flex flex-col gap-9 px-6 pb-6 pt-[calc(2rem+env(safe-area-inset-top))]">
+        <main className="flex flex-col gap-6 px-6 pb-6 pt-[calc(1.25rem+env(safe-area-inset-top))]">
           {isLoading ? (
             <DashboardSkeleton />
           ) : (
             <>
-              <section data-v2-home-greeting className="relative space-y-2">
-                <div className="absolute -right-2 -top-2 flex items-center">
+              <header data-v2-home-greeting className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2">
+                {authUser && (
+                  <span className="truncate text-sm font-medium text-stone-600 dark:text-stone-400">
+                    {(authUser.nickname || authUser.name).split("#")[0]}님,
+                  </span>
+                )}
+                <div className="col-start-2 row-start-1 -mr-2 flex items-center min-[390px]:row-end-3">
                   <NotificationBell />
                   <Link
                     href="/settings"
@@ -234,33 +239,24 @@ export default function HomePage() {
                     <Settings size={21} strokeWidth={1.8} aria-hidden="true" />
                   </Link>
                 </div>
-                {authUser ? (
-                  <>
-                    <p className="truncate pr-24 text-sm font-semibold text-amber-700 dark:text-amber-400">
-                      {(authUser.nickname || authUser.name).split("#")[0]}님,
-                    </p>
-                    <h1 className="break-keep text-2xl font-black leading-snug text-stone-900 dark:text-stone-100">
-                      오늘도 말씀을 마음에 새겨볼까요? ✨
-                    </h1>
-                  </>
-                ) : (
-                  <h1 className="break-keep pt-10 text-2xl font-black leading-snug text-stone-900 dark:text-stone-100">
-                    오늘도 말씀을 마음에 새겨볼까요? ✨
-                  </h1>
-                )}
-              </section>
+                <span className="col-span-2 break-keep text-[0.9375rem] font-medium leading-6 tracking-tight text-stone-600 dark:text-stone-300 min-[390px]:col-span-1">
+                  오늘도 말씀을 마음에 <span className="whitespace-nowrap">새겨볼까요? <span aria-hidden="true">✨</span></span>
+                </span>
+              </header>
 
-              <section data-v2-home-latest className="border-y border-stone-200 py-7 dark:border-stone-800">
-                <p className="mb-4 text-xs font-bold uppercase tracking-[0.18em] text-stone-500 dark:text-stone-400">
+              <section data-v2-home-latest aria-labelledby="latest-verse-heading" className="border-y border-stone-200 py-5 dark:border-stone-800">
+                <h1 id="latest-verse-heading" className="mb-3 flex items-center gap-2 text-sm font-semibold text-amber-700 dark:text-amber-400">
+                  <BookMarked size={17} aria-hidden="true" />
                   최근 마음에 새긴 말씀
-                </p>
+                </h1>
                 {latestOneVerse ? (
-                  <Link href={`/one-verse?day=${latestOneVerseRecord.dayIndex}`} className="block space-y-4">
-                    <blockquote data-v2-home-scripture className="break-keep text-2xl font-medium leading-relaxed text-stone-900 dark:text-stone-100">
+                  <Link href={`/one-verse?day=${latestOneVerseRecord.dayIndex}`} className="group block space-y-3">
+                    <blockquote data-v2-home-scripture className="break-keep text-pretty text-2xl font-semibold leading-relaxed tracking-tight text-stone-900 [overflow-wrap:anywhere] dark:text-stone-100">
                       &ldquo;{latestOneVerse.displayText || latestOneVerse.rawText}&rdquo;
                     </blockquote>
-                    <p className="text-sm font-semibold text-stone-600 dark:text-stone-400">
+                    <p className="flex items-center gap-1 text-sm font-medium text-stone-600 group-hover:underline dark:text-stone-400">
                       {latestOneVerse.reference || `${latestOneVerse.book} ${latestOneVerse.chapter}:${latestOneVerse.verse}`}
+                      <ChevronRight size={15} aria-hidden="true" />
                     </p>
                   </Link>
                 ) : (
@@ -280,7 +276,7 @@ export default function HomePage() {
                 )}
               </section>
 
-              <section data-v2-home-journey className="space-y-5 rounded-xl border border-stone-200 bg-white p-5 shadow-sm dark:border-stone-800 dark:bg-stone-900">
+              <section data-v2-home-journey className="mt-3 space-y-5 rounded-xl border border-stone-200 bg-white p-5 shadow-sm dark:border-stone-800 dark:bg-stone-900">
                 <div className="space-y-2">
                   <div className="flex items-start justify-between gap-4">
                     <div>
