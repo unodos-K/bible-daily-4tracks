@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { discardMemoryDraft, readMemoryDraft, writeMemoryDraft } from '@/lib/memoryDraft';
+import { gradeVoiceCandidates, voiceLimit } from '@/lib/voiceAnswer';
 import confetti from 'canvas-confetti';
 import { gradeMemoryAnswer, normalizeMemoryAnswer, type MemoryGrade } from '@/lib/utils';
 import type { MemoryMethod, OneVerse } from '@/lib/storage';
@@ -93,7 +94,7 @@ export function useMemoryTrainer({ oneVerse, draftKey, save, onSaved }: {
     start: () => void;
     stop: () => void;
     abort: () => void;
-    onresult: ((event: { results: { transcript: string }[][] }) => void) | null;
+    onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
     onerror: ((event: { error: string }) => void) | null;
     onend: (() => void) | null;
   }
@@ -333,9 +334,8 @@ export function useMemoryTrainer({ oneVerse, draftKey, save, onSaved }: {
     if (show) setAssisted(true);
   }
 
-  function grade(method: MemoryMethod, answer: string) {
+  function grade(method: MemoryMethod, result: MemoryGrade) {
     if (saving.current || practiceDone) return;
-    const result = gradeMemoryAnswer(target, answer);
     if (!result.correct) {
       setMisses(n => n + 1);
       setFeedback(result);
@@ -368,6 +368,8 @@ export function useMemoryTrainer({ oneVerse, draftKey, save, onSaved }: {
       recognition.lang = 'ko-KR';
       recognition.continuous = false;
       recognition.interimResults = false;
+      // Some engines always return a single transcript.
+      try { recognition.maxAlternatives = voiceLimit; } catch { /* optional */ }
       const rec: SpeechRecognitionInstance = recognition;
       recognitionRef.current = rec;
       const finish = () => {
@@ -378,13 +380,17 @@ export function useMemoryTrainer({ oneVerse, draftKey, save, onSaved }: {
       };
       rec.onresult = event => {
         if (!finish()) return;
-        const transcript = event.results[0]?.[0]?.transcript ?? '';
+        const results = Array.from(event.results);
+        const candidates = results.length === 1
+          ? Array.from(results[0], choice => choice.transcript)
+          : [results.map(segment => segment[0]?.transcript ?? '').join(' ')];
+        const { transcript, result } = gradeVoiceCandidates(target, candidates);
         if (!normalizeMemoryAnswer(transcript)) {
           setVoiceError('목소리가 들리지 않았어요. 다시 말하거나 쓰기로 도전해 주세요.');
           return;
         }
         setSpeechResult(transcript);
-        grade('voice', transcript);
+        grade('voice', result);
       };
       rec.onerror = ({ error }) => {
         if (!finish()) return;
@@ -417,7 +423,7 @@ export function useMemoryTrainer({ oneVerse, draftKey, save, onSaved }: {
   };
 
   const handleCheckWritingAnswer = () => {
-    if (normalizeMemoryAnswer(writingAnswer)) grade('writing', writingAnswer);
+    if (normalizeMemoryAnswer(writingAnswer)) grade('writing', gradeMemoryAnswer(target, writingAnswer));
   };
 
   const handleStopListening = () => {

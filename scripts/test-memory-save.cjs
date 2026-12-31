@@ -157,6 +157,30 @@ async function run() {
     await act(async()=>mic.onresult({results:[[{transcript}]]}));
   }
   await fresh();
+  const altStart=requests.length;
+  const spoken=whole.replace('바다 속으로','바닷속으로');
+  await click('쓰기 도전');
+  await write(spoken);
+  assert.equal(requests.length,altStart,'voice aliases never apply to writing');
+  await say(spoken.replace('바닷속으로','바닷속에'));
+  assert.equal(requests.length,altStart,'particle changes must not save');
+  await click('음성 도전');
+  assert.equal(mic.maxAlternatives,3);
+  const alternatives=mic;
+  await act(async()=>{
+    const results = [{0:{transcript:reversed},1:{transcript:spoken},length:2}];
+    alternatives.onresult({results});
+    alternatives.onresult({results});
+  });
+  assert.equal(requests.length,altStart+1,'exactly one save for the matching alternative');
+  assert.equal(requests.at(-1).args.p_value,'voice');
+  await reply({data:{...data,memorizedMethods:['voice']}});
+  await fresh();
+  await click('정답 확인');
+  await say(spoken);
+  assert.equal(requests.length,altStart+1,'accepted voice variants cannot bypass practice');
+  await click('오늘은 여기까지');
+  await fresh();
   const initial=requests.length;
   await say(reversed);
   assert.match(document.body.textContent,/6번째/);
