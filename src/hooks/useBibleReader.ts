@@ -351,17 +351,20 @@ export function useBibleReader() {
       const refreshed = await fetchReadRecords(readerUserId).catch(() => null);
       if (scope.current !== operationScope) return;
       if (refreshed) setRecords(refreshed);
-      if (!verse || !result.firstCompletion || records[dayIndex]?.completedAt) {
+      // The write checks the previous verse against the server. Only an empty slot on a
+      // completed Day qualifies for replay, not a direct replacement.
+      const reselected = !result.firstCompletion && !confirmedVerse && !!verse;
+      if (!verse || (!result.firstCompletion && !reselected)) {
         showToast(verse ? "One Verse를 저장했어요." : "One Verse 지정을 해제했어요.");
         return;
       }
       const savedVerse = refreshed?.[dayIndex]?.oneVerse;
       const award = refreshed && savedVerse && isSameVerse(verse, savedVerse)
-        ? await getReadingAchievement(records, refreshed, dayIndex).catch(() => null)
+        ? await getReadingAchievement(records, refreshed, dayIndex, reselected).catch(() => null)
         : null;
       if (scope.current !== operationScope) return;
       if (award) setAchievement(award);
-      else showToast(`One Verse 저장 · Day ${dayIndex} 통독 완료`);
+      else showToast(reselected ? "One Verse를 다시 지정했어요!" : `One Verse 저장 · Day ${dayIndex} 통독 완료`);
     } catch {
       if (scope.current === operationScope) reportFailure("저장에 실패했습니다. 다시 시도해 주세요.");
     } finally {

@@ -58,19 +58,24 @@ function bookList(names: string[]) {
   return subject.join(" ");
 }
 
-// Compare persisted snapshots only after a successful first completion.
-// A changed or cleared One Verse on a completed Day must not trigger a second celebration.
-export async function getReadingAchievement(before: ReadRecordsMap, after: ReadRecordsMap, dayIndex: number) {
+// A reselection is a saved verse on an already completed, previously empty Day.
+// Its original timestamp must never become a new streak day or a cutoff for later progress.
+export async function getReadingAchievement(
+  before: ReadRecordsMap,
+  after: ReadRecordsMap,
+  dayIndex: number,
+  reselected = false,
+) {
   const saved = after[dayIndex];
-  if (before[dayIndex]?.completedAt || !saved?.completedAt || saved.dayIndex !== dayIndex) return null;
-  const time = Date.parse(saved.completedAt);
+  if (!saved?.completedAt || saved.dayIndex !== dayIndex) return null;
+  if (reselected ? !saved.oneVerse : before[dayIndex]?.completedAt) return null;
+  let time = Date.parse(saved.completedAt);
   if (!Number.isFinite(time)) return null;
   const { books, days, totalVerses } = await getPlan();
   const dayPlan = days.get(dayIndex);
   if (!dayPlan) return null;
   const { size: dayVerses, order } = dayPlan;
 
-  const today = kstDay(time);
   const dates = new Set<number>();
   const finished = new Set<number>();
   let verses = 0;
@@ -79,19 +84,27 @@ export async function getReadingAchievement(before: ReadRecordsMap, after: ReadR
   for (const record of Object.values(after)) {
     const timestamp = Date.parse(record.completedAt);
     const size = days.get(record.dayIndex)?.size;
-    if (!size || !Number.isFinite(timestamp) || timestamp > time || finished.has(record.dayIndex)) continue;
+    if (
+      !size ||
+      !Number.isFinite(timestamp) ||
+      (!reselected && timestamp > time) ||
+      finished.has(record.dayIndex)
+    )
+      continue;
     finished.add(record.dayIndex);
     dates.add(kstDay(timestamp));
     verses += size;
     if (record.oneVerse) collected++;
     earliest = Math.min(earliest, timestamp);
+    time = Math.max(time, timestamp);
   }
+  const today = kstDay(time);
   let streak = 0;
   while (dates.has(today - streak)) streak++;
   const firstToday = !Object.values(before).some(
     (record) => kstDay(Date.parse(record.completedAt)) === today,
   );
-  const reachedStreak = firstToday && STREAK_DAYS.has(streak);
+  const reachedStreak = !reselected && firstToday && STREAK_DAYS.has(streak);
 
   const newBooks: Book[] = [];
   let completedBooks = 0;
@@ -101,7 +114,7 @@ export async function getReadingAchievement(before: ReadRecordsMap, after: ReadR
     for (const day of Array.from(book.days)) if (!finished.has(day)) remaining++;
     if (!remaining) {
       completedBooks++;
-      if (book.days.has(dayIndex)) newBooks.push(book);
+      if (!reselected && book.days.has(dayIndex)) newBooks.push(book);
     } else if (book.days.has(dayIndex)) {
       pending.push({ name: book.name, remaining });
     }
@@ -111,7 +124,8 @@ export async function getReadingAchievement(before: ReadRecordsMap, after: ReadR
   const percent = full ? 100 : Math.min(99.9, Math.round((1000 * verses) / totalVerses) / 10);
   // Use exact counts, not the rounded percentage, to trigger a 10% milestone.
   const tenth = Math.floor((10 * verses) / totalVerses);
-  const crossedPercent = tenth > Math.floor((10 * (verses - dayVerses)) / totalVerses) ? tenth * 10 : null;
+  const crossedPercent =
+    !reselected && tenth > Math.floor((10 * (verses - dayVerses)) / totalVerses) ? tenth * 10 : null;
   newBooks.sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name));
   const newBookNames = newBooks.map((book) => book.name);
   pending.sort((a, b) => a.remaining - b.remaining || order.indexOf(a.name) - order.indexOf(b.name));
@@ -120,11 +134,17 @@ export async function getReadingAchievement(before: ReadRecordsMap, after: ReadR
   const next = nextBook
     ? `${bookList(nearest)} 완독까지 ${nextBook.remaining === 1 ? "딱 하루" : nextBook.remaining + "일"} 분량이 남았어요.`
     : "";
-  const label = `Day ${dayIndex} 통독 완료 · One Verse 저장`;
-  let kind: "daily" | "first" | "streak" | "percent" | "book" | "bible" = "daily";
+  const label = reselected
+    ? `Day ${dayIndex} 통독 완료 유지 · One Verse 재지정`
+    : `Day ${dayIndex} 통독 완료 · One Verse 저장`;
+  let kind: "reselected" | "daily" | "first" | "streak" | "percent" | "book" | "bible" = "daily";
   let title = `${count(dayVerses)}절을 더 읽었어요!`;
   let detail = next;
-  if (full) {
+  if (reselected) {
+    kind = "reselected";
+    title = "One Verse를 다시 지정했어요!";
+    detail = "읽은 날짜와 통독 진도는 그대로예요.";
+  } else if (full) {
     kind = "bible";
     title = `성경 ${books.length}권을 모두 읽었어요!`;
     detail = `마지막으로 완독한 책 · ${newBookNames.join(" · ")}`;

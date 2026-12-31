@@ -22,7 +22,7 @@ export async function createFinishCard(details: FinishDetails): Promise<File> {
   glow.addColorStop(0, "#39270f");
   glow.addColorStop(0.65, "#19140e");
   glow.addColorStop(1, "#110e0b");
-  const art = createCelebrationArt(ctx, 4, false);
+  const art = createCelebrationArt(ctx, 4);
   art.draw(art.duration, 360, 450, 91);
   ctx.globalCompositeOperation = "destination-over";
   ctx.fillStyle = glow;

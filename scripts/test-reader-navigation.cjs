@@ -267,15 +267,48 @@ async function test() {
   console.log('Reader navigation, Day filters, completion, resume and delayed Mark checks passed.');
 }
 async function testCelebration() {
-  const {createCelebrationArt} = require('@/components/read/celebrationArt');
-  const counts = [];
-  for (let level=1; level<=4; level++) {
-    const art = createCelebrationArt(context, level, true);
-    drawn = 0;
-    for (let ms = 0; ms <= art.duration; ms += 50) art.draw(ms, 320, 245, 65);
-    counts.push(drawn);
+  const { createCelebrationArt, playCelebration } = require('@/components/read/celebrationArt');
+  const { createConfetti } = require('@/components/read/celebrationConfetti');
+  for (const [width,height] of [[320,568],[390,844],[844,390],[1280,900]]) {
+    const pad = Math.max(14,(width-404)/2);
+    const top = Math.max(12,(height-540)/2);
+    const bounds = { left:pad, right:width-pad, top, bottom:height-top, artTop:top+48, artBottom:top+220 };
+    for (let level=1; level<=4; level++) {
+      const art = createCelebrationArt(context, level);
+      assert.equal(art.duration, [1500,2500,3500,5000][level-1]);
+      let outside = 0;
+      const skyContext = Object.create(context);
+      skyContext.translate = (x,y) => {
+        assert(Number.isFinite(x) && Number.isFinite(y));
+        if (x>=0 && y>=0 && x<width && y<height &&
+          (x<pad || x>width-pad || y<top || y>height-top)) outside++;
+      };
+      const display = createConfetti(skyContext, level, art.duration);
+      drawn = 0;
+      for(let ms=0; ms<=art.duration; ms+=50) {
+        art.draw(ms,320,245,65);
+        display(ms,width,height,bounds);
+      }
+      assert(drawn>0 && outside>0, 'particles must cross the panel edge at level '+level);
+    }
   }
-  assert(counts.every((n,i) => n > (counts[i-1] || 0)));
+  const panel = document.createElement('div');
+  const artCanvas = document.createElement('canvas');
+  const skyCanvas = document.createElement('canvas');
+  Object.defineProperties(skyCanvas,{clientWidth:{value:390}, clientHeight:{value:844}});
+  let pending = false;
+  global.requestAnimationFrame = () => { pending = true; return 1; };
+  global.cancelAnimationFrame = () => { pending = false; };
+  const reduced = playCelebration(artCanvas,skyCanvas,panel,1);
+  assert(!pending && skyCanvas.width===0,'reduced motion skips the overlay and timers');
+  reduced();
+  window.matchMedia = () => ({ matches:false });
+  const cleanup = playCelebration(artCanvas,skyCanvas,panel,4);
+  assert(pending && skyCanvas.width>0);
+  cleanup();
+  assert(!pending, 'closing immediately stops the animation');
+  window.matchMedia = () => ({ matches:true });
+  delete global.requestAnimationFrame;
   const modal = () => find('dialog[data-level]');
   const button = name => Array.from(document.querySelectorAll('button')).find(b => b.textContent === name);
   const openVerse = () => click(find('[data-reader-verse] button[aria-expanded]'));
@@ -304,10 +337,26 @@ async function testCelebration() {
   await click(find('#memory'));
   assert(!document.body.classList.contains('modal-open'));
   await openVerse();
+  const original = {...records[1]};
   await click(button('지정 해제'));
   await click(button('다시 선택하기'));
+  assert(!modal() && !records[1].oneVerse);
+  assert.equal(records[1].completedAt, original.completedAt);
+  await render(null);
+  await render(Reader);
   await select(1);
-  assert(!modal(), 'clearing then restoring must not celebrate twice');
+  assert.equal(modal().dataset.level, '1');
+  assert.equal(modal().dataset.kind, 'reselected');
+  assert.match(modal().textContent,/다시 지정했어요/);
+  assert.equal(records[1].completedAt, original.completedAt);
+  assert.equal(records[1].readDate, original.readDate);
+  await click(button('닫기'));
+  await click(document.querySelectorAll('[data-reader-verse] button[aria-expanded]')[1]);
+  await click(button('One Verse 변경'));
+  await click(button('변경하기'));
+  assert(!modal(), 'direct replacements must not trigger a completion');
+  assert.equal(records[1].completedAt, original.completedAt);
+  assert.notEqual(records[1].oneVerse.verse, original.oneVerse.verse);
   finishTime = '2027-01-01T00:00:00Z';
   await select(2);
   await click(find('[aria-label="통독 축하 닫기"]'));
@@ -364,7 +413,7 @@ async function testCelebration() {
   await render(null);
   await render(Reader);
   assert(!modal(), 'reload never replays a celebration');
-  console.log('PASS celebrations, dismissals, trainer handoff, save failure, catch-up finish, card and share mocks');
+  console.log('PASS full-screen fireworks, reselect after reload, direct change, dismissals, trainer handoff, save failure, catch-up finish, card and share mocks');
 }
 test().catch(error => { console.error(error); process.exitCode = 1; }).finally(async () => {
   await act(async () => root.unmount());

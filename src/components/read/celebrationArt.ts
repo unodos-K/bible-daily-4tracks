@@ -1,29 +1,16 @@
+import { createConfetti } from "./celebrationConfetti";
 import type { celebrationLevel } from "@/lib/readingAchievements";
 
 type Level = ReturnType<typeof celebrationLevel>;
 type Star = { x: number; y: number; s: number; k: number };
-type Particle = {
-  x: number;
-  y: number;
-  delay: number;
-  vx: number;
-  vy: number;
-  color: string;
-  size: number;
-  confetti: boolean;
-  life: number;
-  rot: number;
-  spin: number;
-};
-const durations = [1550, 2350, 3050, 4900];
+const durations = [1500, 2500, 3500, 5000];
 
 // Draw in logical pixels so the still frame also works on the high-resolution PNG.
-export function createCelebrationArt(ctx: CanvasRenderingContext2D, tier: Level, motion: boolean) {
+export function createCelebrationArt(ctx: CanvasRenderingContext2D, tier: Level) {
   const level = tier - 1;
   let seed = 321 + level,
     scale = 1;
-  const particles: Particle[] = [],
-    stars: Star[] = [];
+  const stars: Star[] = [];
   const tau = 2 * Math.PI,
     clamp = (x: number) => Math.min(1, Math.max(0, x)),
     ease = (x: number) => 1 - Math.pow(1 - clamp(x), 3);
@@ -137,62 +124,6 @@ export function createCelebrationArt(ctx: CanvasRenderingContext2D, tier: Level,
         k: random() * tau,
       });
     }
-    function burst(
-      x: number,
-      y: number,
-      delay: number,
-      count: number,
-      power: number,
-      confetti = false,
-      mint = false,
-    ) {
-      const colors = mint
-        ? ["#84efcc", "#f6c567", "#fff3ce", "#54bd9c"]
-        : ["#fff4b9", "#ffd266", "#e79b34", "#fffbe3"];
-      for (let n = 0; n < count; n++) {
-        const a = confetti
-          ? (x < 0 ? -0.97 : -2.17) + (random() - 0.5) * 1.55
-          : (tau * (n + random())) / count;
-        const v = power * (0.44 + random() * 0.6);
-        particles.push({
-          x,
-          y,
-          delay: delay + random() * 55,
-          vx: Math.cos(a) * v,
-          vy: Math.sin(a) * v,
-          color: colors[n % 4],
-          size: confetti ? 2 + random() * 3.5 : 1 + random() * 1.36,
-          confetti,
-          life: confetti ? 940 + random() * 560 : 750 + random() * 620,
-          rot: random() * tau,
-          spin: random() * 11 + 4,
-        });
-      }
-    }
-    if (!motion) return;
-    if (level === 1) {
-      burst(-155, 67, 320, 31, 271, true, true);
-      burst(155, 67, 460, 31, 271, true, true);
-    }
-    if (level === 2) {
-      burst(-103, 4, 255, 39, 153);
-      burst(106, 16, 525, 42, 149);
-      burst(0, -12, 985, 58, 177);
-      burst(-150, 86, 1080, 20, 264, true);
-      burst(150, 86, 1150, 20, 264, true);
-    }
-    if (level === 3) {
-      burst(0, 0, 260, 72, 230);
-      burst(-120, 30, 655, 47, 174);
-      burst(119, 0, 920, 45, 175);
-      burst(-169, 150, 1190, 49, 388, true, true);
-      burst(169, 150, 1290, 49, 390, true, true);
-      burst(-83, -15, 1770, 57, 194);
-      burst(90, 12, 2080, 52, 192);
-      burst(0, 22, 2660, 80, 268);
-      burst(-157, 84, 2930, 31, 265, true);
-      burst(157, 84, 3020, 31, 265, true);
-    }
   }
   function draw(t: number, width: number, height: number, cy: number) {
     scale = Math.min(1, width / 350);
@@ -231,43 +162,6 @@ export function createCelebrationArt(ctx: CanvasRenderingContext2D, tier: Level,
         0.35 + 0.57 * light,
       );
     }
-    for (const b of particles) {
-      const age = t - b.delay;
-      if (age < 0 || age >= b.life) continue;
-      const progress = age / b.life,
-        u = age / 1000,
-        drag = b.confetti ? 1.02 : 2.15;
-      const distance = (1 - Math.exp(-drag * u)) / drag;
-      const x = b.x + b.vx * distance,
-        y = b.y + b.vy * distance + (b.confetti ? 173 : 59) * u * u;
-      const edge = level === 3 && b.confetti ? clamp((Math.abs(x) - 105) / 50) : 0;
-      const opacity =
-        clamp((1 - progress) * 2.3) * Math.max(edge, clamp((153 - y) / 56)) * clamp((y + 65) / 22);
-      if (opacity <= 0) continue;
-      ctx.save();
-      ctx.globalAlpha = opacity;
-      ctx.fillStyle = b.color;
-      if (b.confetti) {
-        ctx.translate(x + Math.sin(b.rot + u * 6) * 6, y);
-        ctx.rotate(b.rot + b.spin * u);
-        ctx.scale(0.23 + 0.77 * Math.abs(Math.cos(b.rot + u * 8)), 1);
-        ctx.fillRect(-b.size / 2, -b.size, b.size, 2 * b.size);
-      } else {
-        ctx.strokeStyle = b.color;
-        ctx.lineWidth = b.size * 0.72;
-        ctx.lineCap = "round";
-        const tail = 0.046 * Math.exp(-drag * u);
-        ctx.beginPath();
-        ctx.moveTo(x - b.vx * tail, y - b.vy * tail - 4 * u);
-        ctx.lineTo(x, y);
-        ctx.stroke();
-        ctx.globalAlpha = opacity * (0.68 + 0.32 * Math.cos(u * b.spin * 3));
-        ctx.beginPath();
-        ctx.arc(x, y, b.size * 0.73, 0, tau);
-        ctx.fill();
-      }
-      ctx.restore();
-    }
     ctx.restore();
     book(t, width, cy);
   }
@@ -276,23 +170,62 @@ export function createCelebrationArt(ctx: CanvasRenderingContext2D, tier: Level,
   return { draw, duration: durations[level] };
 }
 
-export function playCelebration(canvas: HTMLCanvasElement, tier: Level) {
-  const context = canvas.getContext("2d");
-  if (!context) return;
+export function playCelebration(
+  canvas: HTMLCanvasElement,
+  sky: HTMLCanvasElement,
+  panel: HTMLElement,
+  tier: Level,
+) {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const fx = sky.getContext("2d");
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const art = createCelebrationArt(ctx, tier);
   let frame = 0,
     elapsed = 0;
-  let art = createCelebrationArt(context, tier, !reduce.matches);
-  const render = () => art.draw(elapsed, canvas.clientWidth, canvas.clientHeight, 65);
+  let drawSky: ReturnType<typeof createConfetti> | undefined;
+  let width = 0,
+    height = 0,
+    skyWidth = 0,
+    skyHeight = 0;
+  let bounds: Parameters<ReturnType<typeof createConfetti>>[3];
+  function measure() {
+    const card = panel.getBoundingClientRect();
+    const origin = sky.getBoundingClientRect();
+    const book = canvas.getBoundingClientRect();
+    bounds = {
+      left: card.left - origin.left,
+      right: card.right - origin.left,
+      top: card.top - origin.top,
+      bottom: card.bottom - origin.top,
+      artTop: book.top - origin.top,
+      artBottom: book.top - origin.top + book.height * 0.73,
+    };
+  }
+  function render() {
+    art.draw(elapsed, width, height, 65);
+    if (skyWidth && skyHeight) drawSky?.(elapsed, skyWidth, skyHeight, bounds);
+  }
   function resize() {
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    canvas.width = Math.round(canvas.clientWidth * dpr);
-    canvas.height = Math.round(canvas.clientHeight * dpr);
-    context?.setTransform(dpr, 0, 0, dpr, 0, 0);
+    width = canvas.clientWidth;
+    height = canvas.clientHeight;
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    ctx?.setTransform(dpr, 0, 0, dpr, 0, 0);
+    skyWidth = sky.clientWidth;
+    skyHeight = sky.clientHeight;
+    // Limit the second canvas to two megapixels on large or high-DPI displays.
+    const ratio = Math.min(dpr, Math.sqrt(2_000_000 / Math.max(1, skyWidth * skyHeight)));
+    sky.width = drawSky ? Math.round(skyWidth * ratio) : 0;
+    sky.height = drawSky ? Math.round(skyHeight * ratio) : 0;
+    fx?.setTransform(ratio, 0, 0, ratio, 0, 0);
+    measure();
     render();
   }
   function start() {
     cancelAnimationFrame(frame);
+    drawSky = fx && !reduce.matches ? createConfetti(fx, tier, art.duration) : undefined;
     const startTime = performance.now();
     elapsed = reduce.matches ? art.duration : 0;
     resize();
@@ -303,17 +236,17 @@ export function playCelebration(canvas: HTMLCanvasElement, tier: Level) {
     }
     if (!reduce.matches) frame = requestAnimationFrame(tick);
   }
-  function changeMotion() {
-    art = createCelebrationArt(context!, tier, !reduce.matches);
-    start();
-  }
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
-  reduce.addEventListener?.("change", changeMotion);
+  observer.observe(sky);
+  observer.observe(panel);
+  panel.addEventListener("scroll", measure, { passive: true });
+  reduce.addEventListener?.("change", start);
   start();
   return () => {
     cancelAnimationFrame(frame);
     observer.disconnect();
-    reduce.removeEventListener?.("change", changeMotion);
+    panel.removeEventListener("scroll", measure);
+    reduce.removeEventListener?.("change", start);
   };
 }

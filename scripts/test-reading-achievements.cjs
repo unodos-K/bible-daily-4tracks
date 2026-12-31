@@ -74,7 +74,24 @@ async function simulate() {
   const selected = { 1: { ...record(1), oneVerse: { verse: 1 } } };
   const cleared = { 1: record(1) };
   assert.equal(await getReadingAchievement(selected, cleared, 1), null);
-  assert.equal(await getReadingAchievement(cleared, selected, 1), null);
+  const reselected = await getReadingAchievement(cleared, selected, 1, true);
+  assert.equal(reselected.kind, 'reselected');
+  assert.equal(celebrationLevel(reselected.kind), 1);
+  assert.equal(await getReadingAchievement(selected, selected, 1), null, 'direct change is not a replay');
+  assert.equal(await getReadingAchievement(selected, cleared, 1, true), null);
+  for (const [day,through] of [[95,100],[25,25],[34,34],[76,76],[365,365],[95,365]]) {
+    const before = Object.fromEntries(Object.entries(records).filter(([d]) => +d <= through));
+    const after = { ...before, [day]: { ...before[day], oneVerse: {verse: 1} } };
+    const replay = await getReadingAchievement(before, after, day, true);
+    assert.equal(replay.kind, 'reselected');
+    assert.equal(celebrationLevel(replay.kind), 1);
+    assert.equal(replay.reachedStreak, false);
+    assert.equal(replay.crossedPercent, null);
+    assert.deepEqual(replay.newBookNames, []);
+    for (const key of ['verses','streak','percent','completedBooks','firstDate','endDate']) {
+      assert.equal(replay[key],rows[through-1][key], 'replay Day '+day+' after '+through+' preserves '+key);
+    }
+  }
   assert.equal(await getReadingAchievement(selected, {}, 1), null);
   assert.equal(await complete({}, 366), null);
   return rows;

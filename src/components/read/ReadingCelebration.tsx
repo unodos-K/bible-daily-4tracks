@@ -91,6 +91,8 @@ function FinishActions({ start, end, collected }: FinishDetails) {
 
 export default function ReadingCelebration({ result, startDate, onClose, onMemorize }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const sky = useRef<HTMLCanvasElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const swipe = useRef<{ x: number; y: number } | null>(null);
   const level = celebrationLevel(result.kind);
@@ -106,6 +108,7 @@ export default function ReadingCelebration({ result, startDate, onClose, onMemor
           : Check;
   const kicker = {
     first: "첫 통독",
+    reselected: result.streak + "일 연속 통독",
     daily: result.streak > 1 ? result.streak + "일 연속 통독" : "오늘의 통독 완료",
     streak: "연속 통독 달성",
     percent: "통독률 달성",
@@ -119,7 +122,9 @@ export default function ReadingCelebration({ result, startDate, onClose, onMemor
     return () => el.close();
   }, []);
   useEffect(() => {
-    if (canvas.current) return playCelebration(canvas.current, level);
+    if (canvas.current && sky.current && panel.current) {
+      return playCelebration(canvas.current, sky.current, panel.current, level);
+    }
   }, [level]);
 
   const saved = (
@@ -133,6 +138,7 @@ export default function ReadingCelebration({ result, startDate, onClose, onMemor
       ref={dialog}
       className={styles.dialog}
       data-level={level}
+      data-kind={result.kind}
       aria-labelledby="celebration-title"
       aria-describedby="celebration-detail"
       onCancel={(e) => {
@@ -145,7 +151,9 @@ export default function ReadingCelebration({ result, startDate, onClose, onMemor
       onTouchStart={(e) => {
         const t = e.touches[0];
         swipe.current =
-          e.touches.length === 1 && e.currentTarget.scrollTop <= 0 && !(e.target as Element).closest("button")
+          e.touches.length === 1 &&
+          (panel.current?.scrollTop ?? 0) <= 0 &&
+          !(e.target as Element).closest("button")
             ? { x: t.clientX, y: t.clientY }
             : null;
       }}
@@ -156,12 +164,13 @@ export default function ReadingCelebration({ result, startDate, onClose, onMemor
         const from = swipe.current,
           t = e.changedTouches[0];
         swipe.current = null;
-        if (!from || !t || e.currentTarget.scrollTop > 0) return;
+        if (!from || !t || (panel.current?.scrollTop ?? 0) > 0) return;
         const dy = t.clientY - from.y;
         if (dy >= 72 && dy > Math.abs(t.clientX - from.x) * 1.5) onClose();
       }}
     >
-      <div className={styles.panel}>
+      <canvas ref={sky} aria-hidden="true" className={styles.sky} />
+      <div ref={panel} className={styles.panel}>
         <button type="button" aria-label="통독 축하 닫기" className={styles.exit} onClick={onClose}>
           <X size={20} aria-hidden />
         </button>
@@ -174,7 +183,18 @@ export default function ReadingCelebration({ result, startDate, onClose, onMemor
         </div>
         <div className={styles.copy}>
           <div className={styles.kicker}>{kicker}</div>
-          <h2 id="celebration-title">{full ? "성경 66권 완독" : result.title}</h2>
+          <h2 id="celebration-title">
+            {full ? (
+              "성경 66권 완독"
+            ) : result.kind === "reselected" ? (
+              <>
+                <span className={styles.highlight}>One Verse</span>를<br />
+                다시 지정했어요!
+              </>
+            ) : (
+              result.title
+            )}
+          </h2>
           <p id="celebration-detail">
             {full ? "창세기부터 요한계시록까지 1,189장 31,081절을 모두 읽었어요." : result.detail}
           </p>
