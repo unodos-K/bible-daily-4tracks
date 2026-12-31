@@ -62,6 +62,7 @@ export function useMemoryTrainer({ oneVerse, draftKey, save, onSaved }: {
 
   const [stepState, setStepState] = useState<'intro' | 'training'>('intro');
   const [isPlaying, setIsPlaying] = useState(true);
+  const [manual, setManual] = useState(false);
   const [intervalSeconds, setIntervalSeconds] = useState<number>(5);
   const [stepIndex, setStepIndex] = useState(0);
   const [elapsed, setElapsed] = useState(0); 
@@ -198,14 +199,14 @@ export function useMemoryTrainer({ oneVerse, draftKey, save, onSaved }: {
   useEffect(() => {
     if (stepState !== 'training' || testResult !== 'none') return;
     const ok = writeMemoryDraft(draftKey, {
-      chunks: chunkList, base, step: stepIndex, seconds: intervalSeconds,
+      chunks: chunkList, base, step: stepIndex, seconds: intervalSeconds, manual,
       elapsed: checkpoint, challenge: isTrainingFinished,
       writing: writingAnswer, method: challengeMethod, practice, assisted,
       revealed: showAnswer, practiceDone, misses,
     });
     setDraftError(!ok);
   }, [stepState, testResult, draftKey, chunkList, base, stepIndex, intervalSeconds,
-    checkpoint, isTrainingFinished, writingAnswer, challengeMethod, practice, assisted,
+    checkpoint, manual, isTrainingFinished, writingAnswer, challengeMethod, practice, assisted,
     showAnswer, practiceDone, misses]);
 
   function continueTraining() {
@@ -215,7 +216,8 @@ export function useMemoryTrainer({ oneVerse, draftKey, save, onSaved }: {
     setStepIndex(resume.step);
     setIntervalSeconds(resume.seconds);
     setElapsed(resume.challenge ? resume.seconds * 1000 : resume.elapsed);
-    setIsPlaying(!resume.challenge);
+    setManual(!!resume.manual);
+    setIsPlaying(!resume.challenge && !resume.manual);
     setPractice(resume.practice);
     setAssisted(resume.assisted || resume.revealed);
     setRevealed(resume.revealed);
@@ -431,7 +433,7 @@ export function useMemoryTrainer({ oneVerse, draftKey, save, onSaved }: {
     setStepIndex(0);
     setElapsed(0);
     setStepState('training');
-    setIsPlaying(true);
+    setIsPlaying(!manual);
   };
 
   const handleDirectChallenge = () => {
@@ -471,9 +473,24 @@ export function useMemoryTrainer({ oneVerse, draftKey, save, onSaved }: {
     if (index !== -1) {
       setStepIndex(index);
       setElapsed(0);
-      setIsPlaying(isTrainingFinished || isPlaying);
+      setIsPlaying(!manual && (isTrainingFinished || isPlaying));
     }
   };
+
+  function moveSegment(direction: -1 | 1) {
+    if (isTrainingFinished) return;
+    if (direction === 1 && isLastStep) {
+      handleDirectChallenge();
+      return;
+    }
+    setStepIndex(index => Math.max(0, Math.min(steps.length - 1, index + direction)));
+    setElapsed(0);
+  }
+
+  function togglePlayback() {
+    setManual(false);
+    setIsPlaying(!isPlaying);
+  }
 
   const triggerConfetti = () => {
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
@@ -519,9 +536,17 @@ export function useMemoryTrainer({ oneVerse, draftKey, save, onSaved }: {
     bibleTextLoadError,
     stepState,
     isPlaying,
-    setIsPlaying,
+    togglePlayback,
+    manual,
+    stepIndex,
+    isLastStep,
+    moveSegment,
+    durationSeconds: steps.length * intervalSeconds,
     intervalSeconds,
-    setIntervalSeconds,
+    selectPace: (seconds: number) => {
+      setManual(seconds === 0);
+      if (seconds) setIntervalSeconds(seconds);
+    },
     isListening,
     testResult,
     speechResult,

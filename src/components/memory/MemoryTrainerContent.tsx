@@ -55,7 +55,7 @@ export default function MemoryTrainerContent({ trainer: t, oneVerse, onClose }: 
   trainer: Trainer; oneVerse: OneVerse; onClose: () => void;
 }) {
   const { practice, isTrainingFinished: challenge, showAnswer, isListening } = t;
-  const passage = useFollowBlank(t.currentStep, !challenge && t.isPlaying);
+  const passage = useFollowBlank(t.currentStep, !challenge);
   const writing = useRef<HTMLElement>(null);
   useEffect(() => {
     if (t.challengeMethod === "writing") writing.current?.scrollIntoView?.({ block: "nearest" });

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import type { TrainerResult, TrainerStep } from "./useMemoryTrainer";
 
 const focusable = "button:enabled, textarea:enabled, select:enabled, [tabindex='0']";
@@ -7,7 +7,6 @@ export function useTrainerDialog(result: TrainerResult, onClose: () => void) {
   const dialog = useRef<HTMLDivElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const body = useRef<HTMLElement>(null);
-  const [controlsHidden, setControlsHidden] = useState(false);
 
   useEffect(() => {
     const root = dialog.current!;
@@ -81,14 +80,7 @@ export function useTrainerDialog(result: TrainerResult, onClose: () => void) {
     return () => document.removeEventListener("keydown", keyboard, true);
   }, [onClose, result]);
 
-  function trackControls() {
-    const scroller = body.current;
-    const pause = scroller?.querySelector("[data-memory-pause]");
-    setControlsHidden(!!scroller && !!pause &&
-      pause.getBoundingClientRect().top < scroller.getBoundingClientRect().top);
-  }
-
-  return { dialog, title, body, trackControls, controlsHidden };
+  return { dialog, title, body };
 }
 
 // Only move the inner scroll area when a newly hidden phrase is outside it.
@@ -98,7 +90,11 @@ export function useFollowBlank(step: TrainerStep, enabled: boolean) {
     if (!enabled) return;
     const blank = passage.current?.querySelector("[data-current-blank]");
     const scroller = passage.current?.closest("[data-v2-memory-body]");
-    if (!blank || !scroller) return;
+    if (!scroller) return;
+    if (!blank) {
+      scroller.scrollTop = 0;
+      return;
+    }
     const box = blank.getBoundingClientRect();
     const bounds = scroller.getBoundingClientRect();
     if (box.top < bounds.top || box.bottom > bounds.bottom) {

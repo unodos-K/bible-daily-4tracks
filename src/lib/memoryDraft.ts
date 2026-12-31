@@ -8,6 +8,7 @@ export interface MemoryDraft {
   chunks: string;
   step: number;
   seconds: number;
+  manual?: boolean;
   elapsed: number;
   challenge: boolean;
   writing: string;
@@ -47,6 +48,7 @@ export function readMemoryDraft(key: string): MemoryDraft | null {
     const d = JSON.parse(raw);
     if (Number.isFinite(d.expires) && d.expires > Date.now() &&
         typeof d.chunks === "string" && typeof d.writing === "string" &&
+        (d.manual === undefined || typeof d.manual === "boolean") &&
         [3, 5, 10].includes(d.seconds) && Number.isInteger(d.step) && d.step >= 0 &&
         Number.isFinite(d.elapsed) && d.elapsed >= 0 && d.elapsed <= d.seconds * 1000 &&
         (d.base === null || typeof d.base === "string") &&

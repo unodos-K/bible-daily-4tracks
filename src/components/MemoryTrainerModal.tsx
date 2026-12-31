@@ -4,11 +4,11 @@ import React, { useEffect, useLayoutEffect, useState, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { memoryDraftKey } from '@/lib/memoryDraft';
 import { useTrainerDialog } from '@/hooks/useTrainerDialog';
-import { X, Heart, Music, Pause, Play } from 'lucide-react';
+import { X, Heart, Music } from 'lucide-react';
 import { saveVerseProgress, type OneVerse } from '@/lib/storage';
 import { useMemoryTrainer } from '@/hooks/useMemoryTrainer';
 import MemoryTrainerIntro from '@/components/memory/MemoryTrainerIntro';
-import MemoryTrainerProgress from '@/components/memory/MemoryTrainerProgress';
+import MemoryTrainerProgress, { TrainingControls } from '@/components/memory/MemoryTrainerProgress';
 import MemoryTrainerContent from '@/components/memory/MemoryTrainerContent';
 import MemoryTrainerResultModals from '@/components/memory/MemoryTrainerResultModals';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -40,8 +40,8 @@ export default function MemoryTrainerModal({ oneVerse: selected, userId, dayInde
   });
 
   const { stepState, isTrainingFinished, practice, practiceDone, resume, resumeStep,
-    isPlaying, setIsPlaying, testResult } = trainerState;
-  const { dialog, title, body, controlsHidden, trackControls } = useTrainerDialog(testResult, onClose);
+    isPlaying, testResult } = trainerState;
+  const { dialog, title, body } = useTrainerDialog(testResult, onClose);
   useLayoutEffect(() => {
     if (body.current) body.current.scrollTop = 0;
   }, [body, stepState, isTrainingFinished, practice, practiceDone]);
@@ -75,7 +75,6 @@ export default function MemoryTrainerModal({ oneVerse: selected, userId, dayInde
     }
   }, [isBgmEnabled, isPlaying, stepState, isTrainingFinished]);
 
-  const compact = controlsHidden && stepState === "training" && !isTrainingFinished;
   if (typeof document === 'undefined') return null;
   return createPortal(
     <div ref={dialog} data-v2-memory role="dialog" aria-modal="true" aria-label="마음새김 트레이너"
@@ -85,15 +84,9 @@ export default function MemoryTrainerModal({ oneVerse: selected, userId, dayInde
         <header data-v2-memory-header className="shrink-0 flex justify-between items-center gap-3 border-b border-line bg-surface px-5 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] backdrop-blur-md md:px-6 md:pt-5">
           <div className="flex min-w-0 items-center gap-2 text-action font-bold">
             <Heart size={20} className="shrink-0" />
-            <h2 ref={title} tabIndex={-1} className="truncate text-base outline-none">{compact ? "마음새김" : "마음새김 트레이너"}</h2>
+            <h2 ref={title} tabIndex={-1} className="truncate text-base outline-none">마음새김 트레이너</h2>
           </div>
           <div className="flex items-center gap-1">
-            {compact && (
-              <button type="button" className="flex h-11 w-11 items-center justify-center rounded-full bg-soft text-ink"
-                onClick={() => setIsPlaying(!isPlaying)} aria-label={isPlaying ? '연습 일시정지' : '연습 이어하기'}>
-                {isPlaying ? <Pause size={18} /> : <Play size={18} />}
-              </button>
-            )}
             <button 
               type="button"
               onClick={() => setIsBgmEnabled(!isBgmEnabled)} 
@@ -115,7 +108,7 @@ export default function MemoryTrainerModal({ oneVerse: selected, userId, dayInde
           </div>
         </header>
 
-        <main ref={body} onScroll={trackControls} data-v2-memory-body className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain touch-pan-y px-5 py-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:px-6 md:py-6">
+        <main ref={body} data-v2-memory-body className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain touch-pan-y px-5 py-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:px-6 md:py-6">
           {trainerState.draftError && <p role="alert" className="mb-3 text-sm text-danger">이 기기에 임시 저장할 수 없어요. 화면을 닫으면 연습 내용이 사라질 수 있어요.</p>}
           {resume && resumeStep ? (
             <section className="mx-auto flex max-w-sm flex-col gap-3 py-8 text-center text-ink">
@@ -142,28 +135,16 @@ export default function MemoryTrainerModal({ oneVerse: selected, userId, dayInde
               isPlayingTTS={trainerState.isPlayingTTS}
               toggleTTS={trainerState.toggleTTS}
               intervalSeconds={trainerState.intervalSeconds}
-              setIntervalSeconds={trainerState.setIntervalSeconds}
+              selectPace={trainerState.selectPace}
+              manual={trainerState.manual}
+              durationSeconds={trainerState.durationSeconds}
               handleStartTraining={trainerState.handleStartTraining}
               handleDirectChallenge={trainerState.handleDirectChallenge}
               isBibleTextLoading={trainerState.isBibleTextLoading}
             />
           ) : (
             <div className="flex flex-col gap-0 animate-in fade-in zoom-in-95">
-              {!practiceDone && <MemoryTrainerProgress
-                currentStep={trainerState.currentStep}
-                jumpToPhase={trainerState.jumpToPhase}
-                isTrainingFinished={trainerState.isTrainingFinished}
-                timeLeftDisplay={trainerState.timeLeftDisplay}
-                isPlaying={trainerState.isPlaying}
-                setIsPlaying={trainerState.setIsPlaying}
-                currentPhaseStepsCount={trainerState.currentPhaseStepsCount}
-                currentSegmentIndex={trainerState.currentSegmentIndex}
-                currentSegmentFraction={trainerState.currentSegmentFraction}
-                handleRestart={trainerState.handleRestart}
-                handleDirectChallenge={trainerState.handleDirectChallenge}
-                showAnswer={trainerState.showAnswer}
-                setShowAnswer={trainerState.setShowAnswer}
-              />}
+              {!practiceDone && <MemoryTrainerProgress trainer={trainerState} />}
 
               <MemoryTrainerContent trainer={trainerState} oneVerse={oneVerse} onClose={() => { if (practiceDone) trainerState.endPractice(); onClose(); }} />
             </div>
@@ -180,6 +161,7 @@ export default function MemoryTrainerModal({ oneVerse: selected, userId, dayInde
             </p>
           )}
         </main>
+        {stepState === 'training' && !isTrainingFinished && <TrainingControls trainer={trainerState} />}
       </div>
 
       <MemoryTrainerResultModals
