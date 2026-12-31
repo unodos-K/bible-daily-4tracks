@@ -50,11 +50,13 @@ export function notificationHref(item: NotificationItem): string {
   if (item.type === 'friend_request') return '/friends?tab=requests';
   if (item.type === 'friend_request_accepted') return '/friends';
   if (item.type === 'one_verse_liked') {
+    const day = item.related_day_index;
+    if (day && Number.isInteger(day) && day >= 1 && day <= 365) return `/one-verse?day=${day}`;
     const metadata = item.metadata && typeof item.metadata === 'object' && !Array.isArray(item.metadata) ? item.metadata : {};
     const readDate = typeof metadata.read_date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(metadata.read_date)
       ? metadata.read_date
       : null;
-    return readDate ? `/mypage?date=${encodeURIComponent(readDate)}` : '/mypage';
+    return readDate ? `/one-verse?date=${encodeURIComponent(readDate)}` : '/one-verse';
   }
   return item.actor_id ? `/friend/${encodeURIComponent(item.actor_id)}` : '/friends';
 }

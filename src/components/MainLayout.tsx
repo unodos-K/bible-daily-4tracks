@@ -14,16 +14,16 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
   const isReadPage = pathname === "/read" || pathname?.startsWith("/read");
   const isFriendsPage = pathname === "/friends" || pathname?.startsWith("/friends/");
   const isFriendDetailPage = pathname?.startsWith("/friend/");
-  const isMyPage = pathname === "/mypage";
+  const isCollection = pathname === "/one-verse";
   const isAdminPage = pathname === "/admin" || pathname?.startsWith("/admin/");
   const hideBottomNav = isMemoPage || isVersePage || isSettingsPage;
   const showBottomNav = !hideBottomNav && pathname !== "/" && pathname !== "/login";
-  const hasPageScrollContainer = isReadPage || isMemoPage || isFriendsPage || isFriendDetailPage || isMyPage;
+  const hasPageScrollContainer = isReadPage || isMemoPage || isFriendsPage || isFriendDetailPage || isCollection;
 
   return (
     <NotificationProvider>
-      <div className={`relative mx-auto flex min-h-screen w-full ${isAdminPage ? 'max-w-6xl' : 'max-w-2xl'} flex-col border-x border-stone-200 bg-stone-50 shadow-xl dark:border-stone-800 dark:bg-stone-950`}>
-        <main className={`app-main flex-1 min-h-0 w-full ${showBottomNav ? 'pb-16' : ''} ${isAdminPage ? 'overflow-visible' : hasPageScrollContainer ? 'flex flex-col overflow-hidden' : 'overflow-y-auto overscroll-y-contain'} bg-stone-50 dark:bg-stone-950`}>
+      <div className={`relative mx-auto flex ${hasPageScrollContainer && showBottomNav ? 'h-dvh' : 'min-h-screen'} w-full ${isAdminPage ? 'max-w-6xl' : 'max-w-2xl'} flex-col border-x border-stone-200 bg-stone-50 shadow-xl dark:border-stone-800 dark:bg-stone-950`}>
+        <main className={`app-main flex-1 min-h-0 w-full ${showBottomNav ? 'pb-[calc(4rem+env(safe-area-inset-bottom))]' : ''} ${isAdminPage ? 'overflow-visible' : hasPageScrollContainer ? 'flex flex-col overflow-hidden' : 'overflow-y-auto overscroll-y-contain'} bg-stone-50 dark:bg-stone-950`}>
           {children}
         </main>
       </div>

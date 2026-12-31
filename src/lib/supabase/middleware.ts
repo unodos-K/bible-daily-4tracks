@@ -42,7 +42,7 @@ export async function updateSession(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser()
   const path = request.nextUrl.pathname;
   
-  if (!user && (path.startsWith('/home') || path.startsWith('/read') || path.startsWith('/mypage'))) {
+  if (!user && (path.startsWith('/home') || path.startsWith('/read') || path.startsWith('/mypage') || path.startsWith('/one-verse'))) {
     const url = request.nextUrl.clone()
     url.pathname = '/'
     return NextResponse.redirect(url)

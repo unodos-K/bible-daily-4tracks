@@ -3,7 +3,7 @@ import NotificationBell from '@/components/notifications/NotificationBell';
 
 import React from "react";
 import Link from "next/link";
-import { AlertCircle, ArrowRight, BookOpen, CalendarDays, CheckCircle2, ChevronDown, Footprints, Heart, Pin } from "lucide-react";
+import { AlertCircle, ArrowRight, BookOpen, CalendarDays, CheckCircle2, ChevronDown, Footprints, Heart, Pin, Settings } from "lucide-react";
 import { useHomeDashboard } from "@/hooks/useHomeDashboard";
 import { calculateDaysSince, clampReadingDay } from "@/hooks/bible-reader/dayUtils";
 import { getReadingProgress } from "@/lib/readingRecords";
@@ -223,11 +223,20 @@ export default function HomePage() {
             <DashboardSkeleton />
           ) : (
             <>
-              <section data-v2-home-greeting className="relative space-y-2 pr-12">
-                <div className="absolute right-0 top-0"><NotificationBell /></div>
+              <section data-v2-home-greeting className="relative space-y-2">
+                <div className="absolute -right-2 -top-2 flex items-center">
+                  <NotificationBell />
+                  <Link
+                    href="/settings"
+                    aria-label="환경 설정"
+                    className="flex h-11 w-11 items-center justify-center rounded-full text-stone-600 hover:bg-stone-200/60 dark:text-stone-300 dark:hover:bg-stone-800"
+                  >
+                    <Settings size={21} strokeWidth={1.8} aria-hidden="true" />
+                  </Link>
+                </div>
                 {authUser ? (
                   <>
-                    <p className="truncate text-sm font-semibold text-amber-700 dark:text-amber-400">
+                    <p className="truncate pr-24 text-sm font-semibold text-amber-700 dark:text-amber-400">
                       {(authUser.nickname || authUser.name).split("#")[0]}님,
                     </p>
                     <h1 className="break-keep text-2xl font-black leading-snug text-stone-900 dark:text-stone-100">
@@ -235,7 +244,7 @@ export default function HomePage() {
                     </h1>
                   </>
                 ) : (
-                  <h1 className="break-keep text-2xl font-black leading-snug text-stone-900 dark:text-stone-100">
+                  <h1 className="break-keep pt-10 text-2xl font-black leading-snug text-stone-900 dark:text-stone-100">
                     오늘도 말씀을 마음에 새겨볼까요? ✨
                   </h1>
                 )}
@@ -246,14 +255,14 @@ export default function HomePage() {
                   최근 마음에 새긴 말씀
                 </p>
                 {latestOneVerse ? (
-                  <div className="space-y-4">
+                  <Link href={`/one-verse?day=${latestOneVerseRecord.dayIndex}`} className="block space-y-4">
                     <blockquote data-v2-home-scripture className="break-keep text-2xl font-medium leading-relaxed text-stone-900 dark:text-stone-100">
                       &ldquo;{latestOneVerse.displayText || latestOneVerse.rawText}&rdquo;
                     </blockquote>
                     <p className="text-sm font-semibold text-stone-600 dark:text-stone-400">
                       {latestOneVerse.reference || `${latestOneVerse.book} ${latestOneVerse.chapter}:${latestOneVerse.verse}`}
                     </p>
-                  </div>
+                  </Link>
                 ) : (
                   <div className="space-y-2">
                     <p className="text-lg font-bold text-stone-800 dark:text-stone-100">아직 마음에 새긴 말씀이 없어요.</p>

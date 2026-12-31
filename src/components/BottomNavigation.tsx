@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, BookOpen, User, Users } from "lucide-react";
+import { Home, BookOpen, BookMarked, Users } from "lucide-react";
 import { getPendingRequests } from "@/lib/social";
 
 export function BottomNavigation() {
@@ -48,22 +48,22 @@ export function BottomNavigation() {
       isActive: pathname === "/read" || pathname.startsWith("/read/"),
     },
     {
+      href: "/one-verse",
+      label: "One Verse",
+      icon: BookMarked,
+      isActive: pathname === "/one-verse",
+    },
+    {
       href: "/friends",
       label: "친구",
       icon: Users,
       isActive: pathname.startsWith("/friends") || pathname.startsWith("/friend/"),
       badge: pendingCount > 0,
     },
-    {
-      href: "/mypage",
-      label: "마이페이지",
-      icon: User,
-      isActive: pathname === "/mypage",
-    },
   ];
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-50 border-t border-stone-200 bg-white dark:border-stone-800 dark:bg-stone-900">
+    <nav aria-label="주 메뉴" className="fixed pb-[env(safe-area-inset-bottom)] inset-x-0 bottom-0 z-50 border-t border-stone-200 bg-white dark:border-stone-800 dark:bg-stone-900">
       <div className="mx-auto grid h-16 w-full max-w-2xl grid-cols-4">
         {tabItems.map((item) => {
           const Icon = item.icon;
@@ -71,6 +71,7 @@ export function BottomNavigation() {
             <Link
               key={item.href}
               href={item.href}
+              aria-current={item.isActive ? "page" : undefined}
               className={`flex h-full w-full flex-col items-center justify-center gap-1 select-none font-semibold transition-colors ${
                 item.isActive
                   ? "text-sky-700 dark:text-sky-400"

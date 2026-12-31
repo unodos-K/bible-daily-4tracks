@@ -11,7 +11,8 @@ import {
   Plus, 
   Footprints, 
   AlertCircle, 
-  UserCircle2, 
+  UserCircle2,
+  ShieldCheck,
   GripVertical, 
   Settings, 
   LogOut 
@@ -21,6 +22,8 @@ import { startNewReading } from "@/lib/storage";
 import { signOut } from "@/lib/supabase";
 import NicknameOnboardingModal from "@/components/NicknameOnboardingModal";
 import { useAuth } from "@/components/AuthProvider";
+import AvatarImage from "@/components/AvatarImage";
+import { isAdminUserId } from "@/lib/admin";
 import UIVersionToggle from "@/components/UIVersionToggle";
 
 export default function SettingsPage() {
@@ -240,13 +243,24 @@ export default function SettingsPage() {
                 onClick={() => setShowNicknameModal(true)}
                 className="flex items-center justify-between w-full px-4 py-3.5 bg-stone-50 dark:bg-stone-800/60 text-stone-700 dark:text-stone-300 font-bold rounded-xl transition-colors hover:bg-stone-100 dark:hover:bg-stone-800 border border-stone-200/60 dark:border-stone-700/60"
               >
-                <div className="flex items-center gap-2.5">
-                  <UserCircle2 size={20} className="text-stone-500 dark:text-stone-400" />
-                  <span>{authUser.nickname ? `닉네임: ${authUser.nickname}` : "닉네임 설정하기"}</span>
+                <div className="flex min-w-0 items-center gap-2.5">
+                  {authUser.avatar_url ? (
+                    <AvatarImage src={authUser.avatar_url} alt="" size={28} className="h-7 w-7 shrink-0 rounded-full object-cover" />
+                  ) : <UserCircle2 size={20} className="shrink-0 text-stone-500 dark:text-stone-400" />}
+                  <span className="truncate">{authUser.nickname ? `닉네임: ${authUser.nickname}` : "닉네임 설정하기"}</span>
                 </div>
-                <span className="text-xs font-bold text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/40 px-2.5 py-1 rounded-md">변경</span>
+                <span className="shrink-0 text-xs font-bold text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/40 px-2.5 py-1 rounded-md">변경</span>
               </button>
 
+              {isAdminUserId(authUser.id) && (
+                <button
+                  type="button"
+                  onClick={() => router.push("/admin")}
+                  className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-stone-200 font-bold dark:border-stone-700"
+                >
+                  <ShieldCheck size={18} aria-hidden="true" /> 관리자 점검
+                </button>
+              )}
               <button
                 onClick={handleLogout}
                 className="flex items-center justify-center gap-2 w-full py-3.5 bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-600 dark:text-stone-300 font-bold rounded-xl transition-colors"
