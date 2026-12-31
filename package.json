@@ -8,6 +8,8 @@
     "test:admin": "node scripts/test-admin.mjs",
     "test:admin-records": "node scripts/test-admin-records.mjs && node scripts/test-admin-record-dates.mjs",
     "dev": "next dev",
+    "test:achievements": "node scripts/test-reading-achievements.cjs",
+    "simulate:achievements": "node scripts/test-reading-achievements.cjs --simulate",
     "test:bible-integrity": "node scripts/test-bible-integrity.cjs",
     "build": "npm run test:bible-integrity && next build",
     "start": "next start",

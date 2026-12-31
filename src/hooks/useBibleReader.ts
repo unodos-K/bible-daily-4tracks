@@ -5,6 +5,7 @@ import {
   saveOneVerseSelection, updateMemorizeRecord,
   saveReadingSettings, fetchOneVerseCandidates, saveOneVerseCandidate, removeOneVerseCandidate
 } from "@/lib/storage";
+import { getReadingAchievement, type ReadingAchievement } from "@/lib/readingAchievements";
 import { useAuth } from "@/components/AuthProvider";
 import { clampReadingDay, getMaxAllowedDay, getResumeDay } from "@/hooks/bible-reader/dayUtils";
 import { getVerseLikes, toggleLike, type VerseLikeData } from "@/lib/social";
@@ -40,6 +41,7 @@ export function useBibleReader() {
   const markWrites = useRef(new Map<string, Promise<boolean>>());
   const [verseLikes, setVerseLikes] = useState<VerseLikeData | null>(null);
   const [isLikeBusy, setIsLikeBusy] = useState(false);
+  const [achievement, setAchievement] = useState<ReadingAchievement | null>(null);
   const [isMemoryModalOpen, setIsMemoryModalOpen] = useState(false);
   
   const [showReselectModal, setShowReselectModal] = useState(false);
@@ -50,6 +52,8 @@ export function useBibleReader() {
   const scope = useRef('');
   scope.current = `${readerUserId}:${dayIndex}`;
   useEffect(() => {
+    setAchievement(null);
+    setIsMemoryModalOpen(false);
     setPendingVerse(null);
     setShowReselectModal(false);
     setSelectionError(null);
@@ -163,9 +167,10 @@ export function useBibleReader() {
     void loadReader();
 
     const handleRecordsUpdated = async () => {
-      if (!readerUserId) return;
-      const r = await fetchReadRecords(readerUserId);
-      if (isActive) setRecords(r);
+      // The selection handler refreshes once itself to compare the two saved snapshots.
+      if (!readerUserId || selectionLock.current) return;
+      const r = await fetchReadRecords(readerUserId).catch(() => null);
+      if (isActive && r && !selectionLock.current) setRecords(r);
     };
     window.addEventListener('records_updated', handleRecordsUpdated);
     return () => {
@@ -311,7 +316,8 @@ export function useBibleReader() {
     }
     if (confirmedVerse && isSameVerse(confirmedVerse, verse)) return;
     setSelectionError(null);
-    setPendingVerse(verse);
+    if (confirmedVerse) setPendingVerse(verse);
+    else void persistSelection(verse);
   };
 
   const persistSelection = async (verse: OneVerse | null) => {
@@ -320,26 +326,44 @@ export function useBibleReader() {
       setSelectionError("로그인 후 다시 시도해 주세요.");
       return;
     }
+    const reportFailure = (msg: string) => {
+      if (confirmedVerse || !verse) setSelectionError(msg);
+      else showToast(msg);
+    };
     const operationScope = scope.current;
     selectionLock.current = true;
     setIsSelectionSaving(true);
     setSelectionError(null);
     try {
-      const success = await saveOneVerseSelection(dayIndex, verse, confirmedVerse, readerUserId);
+      const result = await saveOneVerseSelection(dayIndex, verse, confirmedVerse, readerUserId);
       if (scope.current !== operationScope) return;
-      if (!success) {
-        setSelectionError("저장하지 못했습니다. 다른 화면에서 기록이 변경되었다면 새로고침 후 다시 시도해 주세요.");
+      if (!result) {
+        reportFailure("저장하지 못했습니다. 다른 화면에서 기록이 변경되었다면 새로고침 후 다시 시도해 주세요.");
         return;
       }
       setConfirmedVerse(verse);
       setSelectedVerse(null);
       setPendingVerse(null);
       setShowReselectModal(false);
-      setRecords(current => current[dayIndex] ? { ...current, [dayIndex]: { ...current[dayIndex], oneVerse: verse ?? undefined } } : current);
       if (verse) setIsCompletedDay(true);
-      showToast(verse ? (isCompletedDay ? "오늘의 One Verse를 변경했어요." : "오늘의 One Verse를 저장하고 읽기를 완료했어요.") : "One Verse 선택이 취소되었습니다. 원하는 구절을 다시 선택해 주세요.");
+      setToastMessage(null);
+      // A failed refresh or celebration must never turn a committed write into a failed save.
+      const refreshed = await fetchReadRecords(readerUserId).catch(() => null);
+      if (scope.current !== operationScope) return;
+      if (refreshed) setRecords(refreshed);
+      if (!verse || !result.firstCompletion || records[dayIndex]?.completedAt) {
+        showToast(verse ? "One Verse를 저장했어요." : "One Verse 지정을 해제했어요.");
+        return;
+      }
+      const savedVerse = refreshed?.[dayIndex]?.oneVerse;
+      const award = refreshed && savedVerse && isSameVerse(verse, savedVerse)
+        ? await getReadingAchievement(records, refreshed, dayIndex).catch(() => null)
+        : null;
+      if (scope.current !== operationScope) return;
+      if (award) setAchievement(award);
+      else showToast(`One Verse 저장 · Day ${dayIndex} 통독 완료`);
     } catch {
-      if (scope.current === operationScope) setSelectionError("저장에 실패했습니다. 다시 시도해 주세요.");
+      if (scope.current === operationScope) reportFailure("저장에 실패했습니다. 다시 시도해 주세요.");
     } finally {
       selectionLock.current = false;
       setIsSelectionSaving(false);
@@ -391,14 +415,16 @@ export function useBibleReader() {
   };
 
   useEffect(() => {
-    const isAnyModalOpen = showReselectModal || !!pendingVerse || isMemoryModalOpen;
+    const isAnyModalOpen = !!achievement || showReselectModal || !!pendingVerse || isMemoryModalOpen;
     if (isAnyModalOpen) document.body.classList.add('modal-open');
     else document.body.classList.remove('modal-open');
     return () => document.body.classList.remove('modal-open');
-  }, [showReselectModal, pendingVerse, isMemoryModalOpen]);
+  }, [achievement, showReselectModal, pendingVerse, isMemoryModalOpen]);
 
   return {
     isClient,
+    achievement,
+    setAchievement,
     pendingVerse,
     setPendingVerse,
     isSelectionSaving,

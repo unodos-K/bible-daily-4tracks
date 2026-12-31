@@ -11,6 +11,7 @@ import { useBibleReader } from "@/hooks/useBibleReader";
 import ReadHeader from "@/components/read/ReadHeader";
 import BibleContent from "@/components/read/BibleContent";
 import DaySelectorSheet from "@/components/read/DaySelectorSheet";
+import ReadingCelebration from "@/components/read/ReadingCelebration";
 import VerseInteractionModals from "@/components/read/VerseInteractionModals";
 import { shareOneVerse } from "@/lib/share";
 import { useSettings } from "@/contexts/SettingsContext";
@@ -24,6 +25,9 @@ export default function BibleViewerPage() {
   const [toastTop, setToastTop] = useState(76);
   
   const {
+    achievement,
+    setAchievement,
+    settings,
     pendingVerse,
     setPendingVerse,
     isSelectionSaving,
@@ -64,6 +68,8 @@ export default function BibleViewerPage() {
   } = useBibleReader();
   
   const readerUserId = authUser?.id;
+  const readerStatus = isSelectionSaving && !pendingVerse && !showReselectModal
+    ? "One Verse 저장 중…" : toastMessage;
 
   useEffect(() => {
     const updateToastPosition = () => {
@@ -254,7 +260,7 @@ export default function BibleViewerPage() {
     <div data-v2-reader className="relative flex flex-1 min-h-0 w-full flex-col overflow-hidden bg-stone-200/50 dark:bg-stone-950">
       
       {/* Toast */}
-      {toastMessage && (
+      {readerStatus && (
         <div
           data-v2-toast
           role="status"
@@ -262,7 +268,7 @@ export default function BibleViewerPage() {
           style={{ top: `${toastTop}px` }}
           className="fixed left-1/2 z-[60] w-max max-w-[calc(100vw-24px)] -translate-x-1/2 break-words rounded-full bg-stone-800 px-4 py-2 text-center text-sm font-medium text-white shadow-lg animate-in fade-in slide-in-from-top-4 dark:bg-stone-200 dark:text-stone-900"
         >
-          {toastMessage}
+          {readerStatus}
         </div>
       )}
 
@@ -323,6 +329,18 @@ export default function BibleViewerPage() {
           handleVerseClick={handleVerseClick}
         />
       </div>
+
+      {achievement && confirmedVerse && achievement.dayIndex === dayIndex && (
+        <ReadingCelebration
+          result={achievement}
+          startDate={settings?.startDate}
+          onClose={() => setAchievement(null)}
+          onMemorize={() => {
+            setAchievement(null);
+            setIsMemoryModalOpen(true);
+          }}
+        />
+      )}
 
       {/* 암송 트레이너 모달 */}
       {isMemoryModalOpen && confirmedVerse && (

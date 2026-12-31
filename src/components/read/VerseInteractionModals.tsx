@@ -30,6 +30,7 @@ export default function VerseInteractionModals({ showReselectModal, setShowResel
     return () => element?.close();
   }, [isOpen]);
 
+  if (!isOpen) return null;
   return <dialog ref={dialog} aria-labelledby="verse-choice-title" aria-describedby="verse-choice-description" onCancel={event => { event.preventDefault(); close(); }} className="m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl bg-white p-5 text-stone-800 shadow-xl backdrop:bg-black/60 dark:bg-stone-900 dark:text-stone-100 sm:p-6">
     <h3 id="verse-choice-title" className="text-lg font-bold">{title}</h3>
     <p id="verse-choice-description" className="mt-3 text-sm leading-relaxed text-stone-600 dark:text-stone-300">

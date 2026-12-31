@@ -205,11 +205,11 @@ export function getScheduleByDate(
 /**
  * 트랙의 장/절 범위 조건에 따라 특정 장의 구절들을 필터링합니다.
  */
-export function filterVersesForTrack(
+export function filterVersesForTrack<T extends Pick<Verse, "verse">>(
   chapterNumber: number,
-  verses: Verse[],
+  verses: T[],
   track: ReadingTrack
-): Verse[] {
+): T[] {
   const { startChapter, endChapter, startVerse, endVerse } = track;
 
   // 단일 장인 경우 (예: 잠언 1:1~7 또는 마태복음 1장)

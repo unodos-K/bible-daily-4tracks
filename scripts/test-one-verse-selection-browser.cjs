@@ -18,8 +18,8 @@ export async function fetchOneVerseCandidates(){return [window.verseA]}
 export async function saveReadingSettings(){} export async function saveOneVerseCandidate(){return true} export async function removeOneVerseCandidate(){return true}
 export async function updateMemorizeRecord(){}
 export async function saveOneVerseSelection(day,verse,expected){window.calls++;await new Promise(r=>setTimeout(r,80));if(window.failSave)return false;
-window.record={dayIndex:day,readDate:window.record?.readDate??'2020-01-01',completedAt:window.record?.completedAt??(verse?'2020-01-01T00:00:00Z':null),oneVerse:verse};
-window.dispatchEvent(new CustomEvent('records_updated'));return true;}
+const firstCompletion=!window.record?.completedAt && !!verse;window.record={dayIndex:day,readDate:window.record?.readDate??'2020-01-01',completedAt:window.record?.completedAt??(verse?'2020-01-01T00:00:00Z':null),oneVerse:verse};
+window.dispatchEvent(new CustomEvent('records_updated'));return {firstCompletion};}
 `;
 (async () => {
   const build = await esbuild.build({ stdin: { resolveDir: root, loader: 'tsx', contents: `
@@ -54,9 +54,7 @@ createRoot(document.getElementById('root')).render(<React.StrictMode><App/></Rea
       await page.goto(`http://127.0.0.1:${server.address().port}/?day=1`);
       await page.getByRole('button',{name:'창세기 1장 1절, Mark 선택',exact:true}).click();
       await page.getByRole('button',{name:'One Verse 지정',exact:true}).click();
-      await page.getByRole('dialog').waitFor();
-      assert.equal(await page.evaluate(()=>window.calls),0,'confirmation before any write');
-      await page.getByRole('dialog').getByRole('button',{name:'One Verse 지정',exact:true}).click();
+      await page.waitForFunction(()=>window.calls===1);
       await page.getByRole('dialog').waitFor({state:'hidden'});
       await page.waitForFunction(()=>document.querySelector('#completion').textContent==='true');
       const completed=await page.evaluate(()=>window.record.completedAt);
@@ -93,9 +91,12 @@ createRoot(document.getElementById('root')).render(<React.StrictMode><App/></Rea
       assert.equal(await page.locator('[data-one-verse-marked="true"]').count(),1);
       await page.getByRole('button',{name:'창세기 1장 1절, Mark 선택',exact:true}).click();
       await page.getByRole('button',{name:'One Verse 지정',exact:true}).click();
+      await page.waitForFunction(()=>window.record.oneVerse?.verse===1);
+      await page.getByRole('button',{name:'창세기 1장 2절 선택',exact:true}).click();
+      await page.getByRole('button',{name:'One Verse 변경',exact:true}).click();
       await page.keyboard.press('Escape');
       await page.getByRole('dialog').waitFor({state:'hidden'});
-      assert.equal(await page.evaluate(()=>window.calls),4,'double click is locked; escape does not persist');
+      assert.equal(await page.evaluate(()=>window.calls),5,'double click is locked; escape does not persist');
       assert.deepEqual(errors,[]);
       console.log(`PASS ${width}px: actual hook/components, confirm/save/failure/retry/change/reset/Marks/completion/Escape/unique target. Mock storage, Chrome.`);
       await page.close();

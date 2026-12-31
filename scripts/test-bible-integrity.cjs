@@ -1,26 +1,11 @@
 // npm run test:bible-integrity — run the actual reader against the bundled Korean edition.
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const ts = require('typescript');
+const loadReaderModule = require('./load-reader-module.cjs');
 const source = require('../src/data/bibleTexts.json');
 const schedule = require('../src/data/Bible_Reading_Schedule_365.json');
 
-// Compile just the reader's TS modules, including its lazy JSON import, without Next or a database.
-const src = path.resolve(__dirname, '../src');
-function loadModule(file) {
-  if (file.endsWith('.json')) return require(file);
-  const { outputText } = ts.transpileModule(fs.readFileSync(file + '.ts', 'utf8'), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, esModuleInterop: true },
-  });
-  const exports = {};
-  const resolve = id => id.startsWith('@/') ? path.join(src, id.slice(2)) : path.resolve(path.dirname(file), id);
-  new Function('exports', 'require', outputText)(exports, id => loadModule(resolve(id)));
-  return exports;
-}
-
-const { getDailyReadingByIndex } = loadModule(path.join(src, 'lib/bible'));
-const { BIBLE_ABBREVIATIONS } = loadModule(path.join(src, 'lib/bibleFormat'));
+const { getDailyReadingByIndex } = loadReaderModule('bible');
+const { BIBLE_ABBREVIATIONS } = loadReaderModule('bibleFormat');
 const chunked = require('../src/data/chunked_text.json');
 const tracks = ['구약', '신약', '시편', '잠언'];
 const books = Object.keys(source);

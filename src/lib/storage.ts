@@ -406,14 +406,14 @@ export async function saveDayRecord(record: DayRecord, currentUserId?: string): 
 }
 
 /** First selection completes; replacements preserve completion/date and archive old private data. */
-export async function saveOneVerseSelection(dayIndex: number, oneVerse: OneVerse | null, expected: OneVerse | null, currentUserId?: string): Promise<boolean> {
+export async function saveOneVerseSelection(dayIndex: number, oneVerse: OneVerse | null, expected: OneVerse | null, currentUserId?: string): Promise<false | { firstCompletion: boolean }> {
   const userId = currentUserId ?? await getUserId();
   if (!userId) return false;
 
   // Preserve unknown legacy JSON fields in the RPC's compare-and-swap token.
   // This read is not the concurrency guarantee: the RPC compares again under a row lock.
   const { data: record, error: loadError } = await supabase.from('reading_records')
-    .select('one_verse').eq('user_id', userId).eq('day_index', dayIndex).maybeSingle();
+    .select('one_verse, completed_at').eq('user_id', userId).eq('day_index', dayIndex).maybeSingle();
   if (loadError) return false;
   const snapshot = record?.one_verse ?? null;
   const parsed = parseOneVerse(snapshot);
@@ -429,7 +429,7 @@ export async function saveOneVerseSelection(dayIndex: number, oneVerse: OneVerse
     return false;
   }
   if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('records_updated'));
-  return true;
+  return { firstCompletion: !!oneVerse && !record?.completed_at };
 }
 
 export async function updateReadRecordOneVerse(dayIndex: number, oneVerse: OneVerse | null, currentUserId?: string): Promise<boolean> {

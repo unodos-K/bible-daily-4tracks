@@ -15,7 +15,7 @@ const { window } = new JSDOM('<div id="root"></div>', {
   url: 'https://example.org/read?day=94&from=home#reading', pretendToBeVisual: true,
 });
 Object.assign(global, { window, IS_REACT_ACT_ENVIRONMENT: true });
-for (const key of ['Event', 'document', 'location', 'localStorage', 'HTMLElement', 'history', 'getComputedStyle']) {
+for (const key of ['Event', 'CustomEvent', 'document', 'location', 'localStorage', 'HTMLElement', 'history', 'getComputedStyle']) {
   global[key] = window[key];
 }
 global.ResizeObserver = class { observe() {} disconnect() {} };
@@ -58,23 +58,76 @@ const auth = { authUser: { id: 'reader' }, isAuthLoading: false };
 mock('next/navigation', { usePathname: () => '/read', useRouter: () => ({}) });
 mock('@/components/AuthProvider', { useAuth: () => auth });
 mock('@/components/ShareModal', () => null);
-mock('@/components/MemoryTrainerModal', () => null);
+mock('@/components/MemoryTrainerModal', ({oneVerse, onClose}) =>
+  createElement('button', {id: 'memory', onClick: onClose}, oneVerse.reference));
+mock('@/components/read/ReadingCelebration.module.css', {});
+const painted = [];
+let drawn = 0;
+const context = new Proxy({
+  createRadialGradient: () => ({ addColorStop() {} }),
+  createLinearGradient: () => ({ addColorStop() {} }),
+  fillText: text => painted.push(text),
+  fillRect(...args) { assert(args.every(Number.isFinite)); drawn++; },
+  arc(...args) { assert(args.every(Number.isFinite)); drawn++; },
+}, { get(target, key) { return target[key] ?? (() => {}); } });
+window.HTMLCanvasElement.prototype.getContext = () => context;
+window.HTMLCanvasElement.prototype.toBlob = function(callback, type) {
+  assert.equal(this.width, 1080);
+  assert.equal(this.height, 1350);
+  callback(new Blob(['png'], {type}));
+};
+let shared, downloaded;
+navigator.canShare = () => true;
+navigator.share = async ({files}) => { shared = files[0]; };
+window.HTMLAnchorElement.prototype.click = function() { downloaded = this.download; };
+global.cancelAnimationFrame = () => {};
 mock('@/contexts/SettingsContext', { useSettings: () => ({ fontSize: 18 }) });
 mock('@/lib/social', { getVerseLikes: async () => null });
-mock('@/lib/supabase', {});
+// Exercise the reader's actual compare-and-swap and completion detection with a local RPC stand-in.
+mock('@/lib/supabase', { supabase: {
+  from(table) {
+    assert.equal(table, 'reading_records');
+    let day;
+    return {
+      select(columns) { assert.match(columns, /completed_at/); return this; },
+      eq(key,value) { if (key === 'day_index') day = value; return this; },
+      async maybeSingle() {
+        const r = records[day];
+        return { data: r ? { one_verse: r.oneVerse ?? null, completed_at: r.completedAt } : null };
+      },
+    };
+  },
+  async rpc(name, {p_day_index:day, p_one_verse:verse, p_expected:expected}) {
+    assert.equal(name,'set_one_verse_selection');
+    saveCount++;
+    if (failSave) return {data:false};
+    const existing = records[day];
+    assert.deepEqual(expected, existing?.oneVerse ?? null);
+    records[day] = { dayIndex: day, completedAt: existing?.completedAt ?? finishTime,
+      readDate: existing?.readDate ?? '2026-12-31', oneVerse: verse };
+    return {data:true};
+  },
+} });
+const {saveOneVerseSelection} = require('@/lib/storage');
 mock('@/lib/share', {});
 
 const start = new Date();
 start.setDate(start.getDate() - 128);
-const startDate = [start.getFullYear(), start.getMonth() + 1, start.getDate()].join('-');
+let startDate = [start.getFullYear(), start.getMonth() + 1, start.getDate()].map(n => String(n).padStart(2,'0')).join('-');
 const oneVerse = { book: '시편', chapter: 46, verse: 2, trackType: '시편', reference: '시편 46:2' };
 const records = { 94: { dayIndex: 94, readDate: '2026-12-30', completedAt: '2026-12-30T00:00:00Z', oneVerse } };
 const marks = new Map([[94, [oneVerse]]]);
 let finishMark;
 let markWrites = 0;
+let saveCount = 0, failSave = false, failRefresh = false;
+let finishTime = '2026-12-31T00:00:00Z';
 mock('@/lib/storage', {
   fetchReadingSettings: async () => ({ startDate, hasStarted: true }),
-  fetchReadRecords: async () => records,
+  fetchReadRecords: async () => {
+    if (failRefresh) throw new Error('offline');
+    return { ...records };
+  },
+  saveOneVerseSelection,
   fetchOneVerseRecords: async () => records,
   fetchOneVerseRecord: async day => records[day],
   fetchOneVerseCandidates: async day => marks.get(day) ?? [],
@@ -209,7 +262,109 @@ async function test() {
   assert.equal(dayRows().length, 129);
   await click(find('#day-selector-sheet'));
   assert(!find('#day-selector-sheet'));
+  await render(null);
+  await testCelebration();
   console.log('Reader navigation, Day filters, completion, resume and delayed Mark checks passed.');
+}
+async function testCelebration() {
+  const {createCelebrationArt} = require('@/components/read/celebrationArt');
+  const counts = [];
+  for (let level=1; level<=4; level++) {
+    const art = createCelebrationArt(context, level, true);
+    drawn = 0;
+    for (let ms = 0; ms <= art.duration; ms += 50) art.draw(ms, 320, 245, 65);
+    counts.push(drawn);
+  }
+  assert(counts.every((n,i) => n > (counts[i-1] || 0)));
+  const modal = () => find('dialog[data-level]');
+  const button = name => Array.from(document.querySelectorAll('button')).find(b => b.textContent === name);
+  const openVerse = () => click(find('[data-reader-verse] button[aria-expanded]'));
+  async function select(day) {
+    await choose(day);
+    await openVerse();
+    await click(button('One Verse 지정'));
+  }
+  for (const key of Object.keys(records)) delete records[key];
+  startDate = "2026-01-01";
+  await render(Reader);
+  failSave = true;
+  await select(1);
+  assert(!modal());
+  assert.match(find('[role=status]').textContent, /저장하지 못했/);
+  failSave = false;
+  const save = button('One Verse 지정');
+  await act(async () => { save.click(); save.click(); });
+  assert.equal(saveCount, 2, 'one failed request and one successful save');
+  assert.equal(modal().dataset.level, '1');
+  assert.equal(document.querySelectorAll('dialog[open]').length, 1);
+  assert(document.body.classList.contains('modal-open'));
+  await click(button('이 말씀 마음새김 하기'));
+  assert(!modal());
+  assert.equal(find('#memory').textContent, records[1].oneVerse.reference);
+  await click(find('#memory'));
+  assert(!document.body.classList.contains('modal-open'));
+  await openVerse();
+  await click(button('지정 해제'));
+  await click(button('다시 선택하기'));
+  await select(1);
+  assert(!modal(), 'clearing then restoring must not celebrate twice');
+  finishTime = '2027-01-01T00:00:00Z';
+  await select(2);
+  await click(find('[aria-label="통독 축하 닫기"]'));
+  assert(!modal());
+  finishTime = '2027-01-02T00:00:00Z';
+  await select(3);
+  assert.equal(modal().dataset.level, '2');
+  await click(button('닫기'));
+  assert(!modal());
+  await select(4);
+  await click(modal());
+  assert(!modal());
+  await select(5);
+  await act(async () => modal().dispatchEvent(new Event('cancel', {cancelable:true})));
+  assert(!modal());
+  for (let n=6; n<25; n++) records[n] = { dayIndex:n, completedAt:finishTime };
+  await select(25);
+  assert.equal(modal().dataset.level, '3');
+  assert.match(modal().textContent, /창세기를 완독/);
+  function touch(type,x,y) {
+    const e = new Event(type, {bubbles:true});
+    e.touches = e.changedTouches = [{clientX:x, clientY:y}];
+    modal().querySelector('h2').dispatchEvent(e);
+  }
+  await act(async () => { touch('touchstart',20,50); touch('touchend',180,130); });
+  assert(modal(), 'horizontal movement does not dismiss');
+  await act(async () => { touch('touchstart',20,50); touch('touchend',25,170); });
+  assert(!modal());
+  failRefresh = true;
+  await select(26);
+  assert(!modal());
+  assert.match(find('[role=status]').textContent, /Day 26 통독 완료/);
+  failRefresh = false;
+  for (let n=27; n<=365; n++) if(n!==95) records[n] = {dayIndex:n,completedAt:finishTime};
+  finishTime='2027-02-03T15:01:00Z';
+  await select(95);
+  assert.equal(modal().dataset.level, '4', 'the final missing Day need not be Day 365');
+  assert(!button('이 말씀 마음새김 하기'));
+  assert(modal().textContent.includes('시작일 ' + startDate.replaceAll('-', '.')));
+  assert.match(modal().textContent, /완독일 2027.02.04/);
+  assert.match(modal().textContent, /수집한 One Verse 8개/);
+  assert(painted.some(s => s.includes('2027.02.04')));
+  assert(painted.some(s => s.includes('8개')));
+  assert(!painted.some(s => s.includes(records[95].oneVerse.displayText)));
+  // Do not leave the browser object URL cleanup timer alive in Node.
+  const timer = global.setTimeout;
+  global.setTimeout = (cb,ms,...rest) => ms === 60000 ? timer(cb,ms,...rest).unref() : timer(cb,ms,...rest);
+  try { await click(button('기념 카드 저장')); } finally { global.setTimeout=timer; }
+  assert.equal(downloaded, 'OneVerse-2027-02-04.png');
+  await click(button('공유'));
+  assert.equal(shared.name,downloaded);
+  assert.equal(shared.type,'image/png');
+  await click(button('닫기'));
+  await render(null);
+  await render(Reader);
+  assert(!modal(), 'reload never replays a celebration');
+  console.log('PASS celebrations, dismissals, trainer handoff, save failure, catch-up finish, card and share mocks');
 }
 test().catch(error => { console.error(error); process.exitCode = 1; }).finally(async () => {
   await act(async () => root.unmount());
