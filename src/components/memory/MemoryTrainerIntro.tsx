@@ -52,6 +52,7 @@ export default function MemoryTrainerIntro({
         <div data-v2-memory-voice className="flex items-center justify-between bg-soft p-3 rounded-xl gap-2">
           <div className="flex-1 overflow-hidden bg-surface rounded-lg border border-line px-3 py-2 flex items-center relative">
             <select
+              aria-label="낭독 목소리"
               value={selectedVoiceIndex}
               onChange={(e) => setSelectedVoiceIndex(Number(e.target.value))}
               className="bg-transparent text-xs sm:text-sm font-semibold text-ink outline-none w-full appearance-none pr-8"

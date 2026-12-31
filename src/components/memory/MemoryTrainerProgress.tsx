@@ -40,6 +40,7 @@ export default function MemoryTrainerProgress({
           <button
             type="button"
             key={phaseNum}
+            aria-current={!isTrainingFinished && currentStep.phase === phaseNum ? "step" : undefined}
             onClick={() => jumpToPhase(phaseNum)}
             className={`min-w-0 px-1 py-2 rounded-lg text-[10px] sm:text-xs font-bold whitespace-nowrap transition-colors ${
               !isTrainingFinished && currentStep.phase === phaseNum
@@ -149,6 +150,7 @@ export default function MemoryTrainerProgress({
         <div className="flex items-center justify-end gap-2 w-full mt-1 border-t border-line pt-3">
           <button
             type="button"
+            data-memory-pause
             onClick={() => setIsPlaying(!isPlaying)}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-soft hover:bg-line text-ink font-bold text-xs sm:text-sm transition-colors"
           >

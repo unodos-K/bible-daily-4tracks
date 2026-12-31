@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
+import { discardMemoryDraft, readMemoryDraft, writeMemoryDraft } from '@/lib/memoryDraft';
 import confetti from 'canvas-confetti';
 import { gradeMemoryAnswer, normalizeMemoryAnswer, type MemoryGrade } from '@/lib/utils';
 import type { MemoryMethod, OneVerse } from '@/lib/storage';
@@ -12,7 +13,8 @@ export interface TrainerStep {
 
 export type TrainerResult = 'none' | 'success' | 'saving' | 'save-error' | 'changed' | 'auth-error';
 
-export function useMemoryTrainer({ oneVerse, save, onSaved }: {
+export function useMemoryTrainer({ oneVerse, draftKey, save, onSaved }: {
+  draftKey: string;
   oneVerse: OneVerse;
   save: (method: MemoryMethod) => Promise<OneVerse>;
   onSaved: (saved: OneVerse) => void;
@@ -183,6 +185,65 @@ export function useMemoryTrainer({ oneVerse, save, onSaved }: {
   const currentSegmentFraction = Math.min(1, (elapsed / (intervalSeconds * 1000)));
   const timeLeftDisplay = Math.ceil(Math.max(0, intervalSeconds - (elapsed / 1000))).toString();
 
+  const [pending, setPending] = useState(() => readMemoryDraft(draftKey));
+  const [draftError, setDraftError] = useState(false);
+  const chunkList = JSON.stringify(chunks);
+  const base = oneVerse.memorizedAt ?? null;
+  const resume = pending && !isBibleTextLoading && pending.base === base &&
+    pending.chunks === chunkList && pending.step < steps.length &&
+    pending.practice.every(i => i < K) ? pending : null;
+
+  // Checkpoint once per second and on every edit, never on each animation tick.
+  const checkpoint = Math.floor(elapsed / 1000) * 1000;
+  useEffect(() => {
+    if (stepState !== 'training' || testResult !== 'none') return;
+    const ok = writeMemoryDraft(draftKey, {
+      chunks: chunkList, base, step: stepIndex, seconds: intervalSeconds,
+      elapsed: checkpoint, challenge: isTrainingFinished,
+      writing: writingAnswer, method: challengeMethod, practice, assisted,
+      revealed: showAnswer, practiceDone, misses,
+    });
+    setDraftError(!ok);
+  }, [stepState, testResult, draftKey, chunkList, base, stepIndex, intervalSeconds,
+    checkpoint, isTrainingFinished, writingAnswer, challengeMethod, practice, assisted,
+    showAnswer, practiceDone, misses]);
+
+  function continueTraining() {
+    if (!resume) return;
+    setPending(null);
+    setStepState('training');
+    setStepIndex(resume.step);
+    setIntervalSeconds(resume.seconds);
+    setElapsed(resume.challenge ? resume.seconds * 1000 : resume.elapsed);
+    setIsPlaying(!resume.challenge);
+    setPractice(resume.practice);
+    setAssisted(resume.assisted || resume.revealed);
+    setRevealed(resume.revealed);
+    setPracticeDone(resume.practiceDone);
+    setMisses(resume.misses);
+    setWritingAnswer(resume.writing);
+    // A microphone always requires a fresh user gesture.
+    setChallengeMethod(resume.writing || resume.method === 'writing' ? 'writing' : null);
+  }
+
+  useEffect(() => {
+    function pause() {
+      setIsPlaying(false);
+      cancelRecognition();
+      setIsListening(false);
+      window.speechSynthesis?.cancel();
+      setIsPlayingTTS(false);
+      if (animation.current !== null) cancelAnimationFrame(animation.current);
+    }
+    function onVisibility() { if (document.hidden) pause(); }
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', pause);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', pause);
+    };
+  }, []);
+
   useEffect(() => {
     if (stepState !== 'training' || isTrainingFinished || !isPlaying) return;
 
@@ -192,11 +253,11 @@ export function useMemoryTrainer({ oneVerse, save, onSaved }: {
       const delta = now - lastTime;
       lastTime = now;
       
-      setElapsed((prev) => prev + delta);
+      if (!document.hidden) setElapsed(prev => Math.min(intervalSeconds * 1000, prev + Math.min(delta, 250)));
     }, 20); 
 
     return () => clearInterval(timer);
-  }, [stepState, isTrainingFinished, isPlaying]);
+  }, [stepState, isTrainingFinished, isPlaying, intervalSeconds]);
 
   useEffect(() => {
     if (elapsed >= intervalSeconds * 1000 && stepState === 'training') {
@@ -234,14 +295,16 @@ export function useMemoryTrainer({ oneVerse, save, onSaved }: {
       if (!mounted.current) return;
       saving.current = false;
       const reason = error instanceof Error ? error.message : '';
+      if (reason === 'STALE_SELECTION' || reason === 'AUTH_REQUIRED') discardMemoryDraft(draftKey);
       setTestResult(reason === 'STALE_SELECTION' ? 'changed'
         : reason === 'AUTH_REQUIRED' ? 'auth-error' : 'save-error');
       return;
     }
+    discardMemoryDraft(draftKey);
     if (!mounted.current) return;
     setTestResult('success');
     onSaved(saved);
-    triggerConfetti();
+    if (!document.hidden) triggerConfetti();
   }
 
   function resetChallenge(indices: number[] = []) {
@@ -322,8 +385,13 @@ export function useMemoryTrainer({ oneVerse, save, onSaved }: {
         grade('voice', transcript);
       };
       rec.onerror = ({ error }) => {
-        if (finish()) setVoiceError(error === 'no-speech' ? '목소리가 들리지 않았어요. 다시 말해 주세요.'
-          : error === 'not-allowed' ? '마이크 권한이 필요해요. 쓰기로도 도전할 수 있어요.'
+        if (!finish()) return;
+        if (['not-allowed', 'service-not-allowed', 'audio-capture', 'language-not-supported'].includes(error)) {
+          setChallengeMethod('writing');
+          setVoiceError('마이크를 사용할 수 없어 쓰기 도전으로 전환했어요.');
+          return;
+        }
+        setVoiceError(error === 'no-speech' ? '목소리가 들리지 않았어요. 다시 말해 주세요.'
           : '음성을 인식하지 못했어요. 다시 말하거나 쓰기로 도전해 주세요.');
       };
       rec.onend = () => {
@@ -333,6 +401,7 @@ export function useMemoryTrainer({ oneVerse, save, onSaved }: {
     } catch {
       recognitionRef.current = null;
       setIsListening(false);
+      setChallengeMethod('writing');
       setVoiceError('마이크를 시작할 수 없어요. 쓰기로 도전해 주세요.');
     }
   };
@@ -375,7 +444,16 @@ export function useMemoryTrainer({ oneVerse, save, onSaved }: {
     setIsPlaying(false);
   };
 
+  function canDiscardAnswer() {
+    return !(resume?.writing || writingAnswer) || practiceDone ||
+      window.confirm('작성 중인 답안을 지우고 새로 시작할까요?');
+  }
+
   const handleRestart = () => {
+    if (!canDiscardAnswer()) return;
+    discardMemoryDraft(draftKey);
+    setPending(null);
+    setDraftError(false);
     resetChallenge();
     window.speechSynthesis?.cancel();
     setIsPlayingTTS(false);
@@ -387,12 +465,13 @@ export function useMemoryTrainer({ oneVerse, save, onSaved }: {
   };
 
   const jumpToPhase = (targetPhase: number) => {
+    if (!canDiscardAnswer()) return;
     resetChallenge();
     const index = steps.findIndex(s => s.phase === targetPhase);
     if (index !== -1) {
       setStepIndex(index);
       setElapsed(0);
-      setIsPlaying(true);
+      setIsPlaying(isTrainingFinished || isPlaying);
     }
   };
 
@@ -429,6 +508,11 @@ export function useMemoryTrainer({ oneVerse, save, onSaved }: {
   };
 
   return {
+    resume,
+    resumeStep: resume ? steps[resume.step] : null,
+    continueTraining,
+    draftError,
+    endPractice: () => discardMemoryDraft(draftKey),
     displayString,
     chunks,
     isBibleTextLoading,

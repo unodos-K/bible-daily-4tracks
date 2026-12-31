@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import { Mic, PenLine, RotateCcw } from "lucide-react";
+import { useFollowBlank } from "@/hooks/useTrainerDialog";
 import type { useMemoryTrainer } from "@/hooks/useMemoryTrainer";
 import type { OneVerse } from "@/lib/storage";
 import { normalizeMemoryAnswer } from "@/lib/utils";
@@ -54,6 +55,11 @@ export default function MemoryTrainerContent({ trainer: t, oneVerse, onClose }: 
   trainer: Trainer; oneVerse: OneVerse; onClose: () => void;
 }) {
   const { practice, isTrainingFinished: challenge, showAnswer, isListening } = t;
+  const passage = useFollowBlank(t.currentStep, !challenge && t.isPlaying);
+  const writing = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (t.challengeMethod === "writing") writing.current?.scrollIntoView?.({ block: "nearest" });
+  }, [t.challengeMethod]);
   const partial = practice.length > 0;
   const practiceOnly = partial || t.assisted;
   if (t.practiceDone) return (
@@ -97,14 +103,15 @@ export default function MemoryTrainerContent({ trainer: t, oneVerse, onClose }: 
                 </button>
               </div>
               {t.challengeMethod === 'writing' && (
-                <section data-v2-memory-writing className="rounded-xl border border-line bg-surface p-3" aria-label="쓰기 도전">
+                <section ref={writing} data-v2-memory-writing className="rounded-xl border border-line bg-surface p-3" aria-label="쓰기 도전">
                   <label className="text-sm font-semibold text-ink">
                     {partial ? "연습할 마디만 순서대로 써 보세요." : "말씀을 기억나는 대로 써 보세요."}
                     <textarea
                       value={t.writingAnswer}
                       onChange={event => t.editAnswer(event.target.value)}
                       placeholder="말씀을 직접 입력해 주세요"
-                      className="mt-3 block min-h-28 w-full resize-y rounded-lg border border-line bg-canvas px-3 py-2.5 text-base font-normal leading-relaxed text-ink placeholder:text-muted focus:ring-2 focus:ring-action"
+                      onFocus={() => writing.current?.scrollIntoView?.({ block: "nearest" })}
+                      className="mt-3 block h-[var(--answer-height,7rem)] w-full resize-y rounded-lg border border-line bg-canvas px-3 py-2.5 text-base font-normal leading-relaxed text-ink placeholder:text-muted focus:ring-2 focus:ring-action"
                     />
                   </label>
                   <div className="mt-3 grid grid-cols-2 gap-2">
@@ -128,12 +135,14 @@ export default function MemoryTrainerContent({ trainer: t, oneVerse, onClose }: 
       )}
 
       {!isListening && !showAnswer && (
-        <div data-v2-memory-scripture className="mb-8 flex min-h-[160px] flex-col items-center justify-center rounded-2xl border border-line bg-canvas p-6 text-center shadow-inner">
+        <div ref={passage} data-v2-memory-scripture className="mb-8 flex min-h-[160px] flex-col items-center justify-center rounded-2xl border border-line bg-canvas p-6 text-center shadow-inner">
           <p className="flex flex-wrap justify-center gap-x-2 gap-y-1 break-keep text-xl font-semibold leading-loose md:text-2xl">
             {t.target.map((chunk, index) => {
               const hidden = challenge || t.currentStep.hiddenIndices.includes(index);
               return (
-                <span key={index} aria-hidden={hidden || undefined}
+                <span key={index}
+                  data-current-blank={!challenge && index === t.currentStep.hiddenIndices[0] ? "" : undefined}
+                  aria-hidden={hidden || undefined}
                   style={challenge ? { width: Math.min(14, chunk.length) + "em", maxWidth: "95%" } : undefined}
                   className={`mx-0.5 rounded-md px-1.5 py-0.5 transition-all duration-300 ${hidden
                     ? "memory-v2-blank select-none bg-line text-transparent" + (challenge ? "" : " cursor-help hover:text-ink")

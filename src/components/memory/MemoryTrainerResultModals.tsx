@@ -20,8 +20,8 @@ export default function MemoryTrainerResultModals({
     const retry = testResult === 'save-error';
     const changed = testResult === 'changed';
     return (
-      <div className="absolute inset-0 z-50 grid place-items-center bg-black/50 p-6">
-        <div data-v2-memory-result className="max-h-full w-full max-w-sm overflow-y-auto rounded-2xl border border-line bg-surface p-6 text-center shadow-xl">
+      <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/50 px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <div data-v2-memory-result tabIndex={-1} className="max-h-full w-full max-w-sm overflow-y-auto rounded-2xl border border-line bg-surface p-6 text-center shadow-xl">
           <div role={saving ? "status" : "alert"}>
             <h3 className="text-xl font-bold text-ink">{saving ? "마음새김을 저장하고 있어요" : changed
               ? "One Verse가 바뀌었어요" : retry ? "저장을 확인하지 못했어요" : "로그인을 확인해 주세요"}</h3>
@@ -47,15 +47,15 @@ export default function MemoryTrainerResultModals({
   }
 
   return (
-    <div className="absolute inset-0 bg-black/50 z-50 rounded-3xl flex items-center justify-center p-6 animate-in fade-in">
-      <div data-v2-memory-result className="max-h-full overflow-y-auto bg-surface rounded-2xl p-8 text-center max-w-sm w-full shadow-2xl transform animate-in zoom-in-90 border border-line">
-        <div className="w-20 h-20 bg-soft rounded-full flex items-center justify-center mx-auto mb-6">
+    <div className="absolute inset-0 bg-black/50 z-50 rounded-3xl flex items-center justify-center px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] animate-in fade-in">
+      <div data-v2-memory-result tabIndex={-1} className="max-h-full overflow-y-auto bg-surface rounded-2xl p-5 sm:p-8 text-center max-w-sm w-full shadow-2xl transform animate-in zoom-in-90 border border-line">
+        <div className="w-14 h-14 sm:w-20 sm:h-20 bg-soft rounded-full flex items-center justify-center mx-auto mb-3 sm:mb-6">
           <CheckCircle2 size={40} className="text-action" />
         </div>
-        <h3 className="text-2xl font-bold text-ink mb-2">
+        <h3 className="text-xl sm:text-2xl font-bold text-ink mb-2">
           🎉 마음새김을 완료했어요!
         </h3>
-        <p className="text-muted mb-8">
+        <p className="text-muted mb-4 sm:mb-8">
           암송 기록을 저장했어요.
         </p>
         <button
