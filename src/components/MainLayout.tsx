@@ -15,15 +15,16 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
   const isFriendsPage = pathname === "/friends" || pathname?.startsWith("/friends/");
   const isFriendDetailPage = pathname?.startsWith("/friend/");
   const isCollection = pathname === "/one-verse";
+  const isGuidePage = pathname === "/guide" || pathname === "/guide/reading";
   const isHomePage = pathname === "/home";
   const isMainTab = isHomePage || pathname === "/read" || isCollection || pathname === "/friends";
   const isAdminPage = pathname === "/admin" || pathname?.startsWith("/admin/");
-  const hideBottomNav = isMemoPage || isVersePage || isSettingsPage;
+  const hideBottomNav = isMemoPage || isVersePage || isSettingsPage || isGuidePage;
   const showBottomNav = !hideBottomNav && pathname !== "/" && pathname !== "/login";
   const hasPageScrollContainer = isReadPage || isMemoPage || isFriendsPage || isFriendDetailPage || isCollection;
 
   // Home grows with its content. Let gestures reach the document scroll area.
-  const scrollClass = isAdminPage
+  const scrollClass = isAdminPage || isGuidePage
     ? "overflow-visible"
     : hasPageScrollContainer
       ? "flex flex-col overflow-hidden"
