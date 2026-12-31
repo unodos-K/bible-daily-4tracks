@@ -16,6 +16,8 @@ export interface MemoData {
 }
 
 export interface OneVerse {
+  /** Server-side selection version, never written into one_verse JSON. */
+  selectionId?: string;
   trackType: string;
   book: string;
   chapter: number;
@@ -162,8 +164,14 @@ export function parseOneVerse(value: Json | null): OneVerse | undefined {
   };
 }
 
+function recordVerse(row: { one_verse: Json | null; selection_id: string | null }) {
+  const verse = parseOneVerse(row.one_verse);
+  if (verse && row.selection_id) verse.selectionId = row.selection_id;
+  return verse;
+}
+
 function serializeOneVerse(value: OneVerse): Json {
-  const serialized: unknown = JSON.parse(JSON.stringify(value));
+  const serialized: unknown = JSON.parse(JSON.stringify({ ...value, selectionId: undefined }));
   if (!isJson(serialized)) {
     throw new Error('One Verse cannot be serialized as JSON');
   }
@@ -317,7 +325,7 @@ export async function fetchReadRecords(currentUserId?: string): Promise<ReadReco
       dayIndex: row.day_index,
       readDate: row.read_date,
       completedAt: row.completed_at,
-      oneVerse: parseOneVerse(row.one_verse),
+      oneVerse: recordVerse(row),
     };
   });
   return result;
@@ -330,7 +338,7 @@ export async function fetchOneVerseRecord(dayIndex: number, currentUserId?: stri
 
   const { data, error } = await supabase
     .from('reading_records')
-    .select('day_index, read_date, completed_at, one_verse')
+    .select('day_index, read_date, completed_at, one_verse, selection_id')
     .eq('user_id', userId)
     .eq('day_index', dayIndex)
     .maybeSingle();
@@ -341,7 +349,7 @@ export async function fetchOneVerseRecord(dayIndex: number, currentUserId?: stri
   }
   if (!data) return null;
 
-  const oneVerse = parseOneVerse(data.one_verse);
+  const oneVerse = recordVerse(data);
   if (!oneVerse) return null;
 
   return {
@@ -362,7 +370,7 @@ export async function fetchOneVerseRecords(currentUserId?: string): Promise<OneV
 
   const { data, error } = await supabase
     .from('reading_records')
-    .select('day_index, read_date, completed_at, one_verse')
+    .select('day_index, read_date, completed_at, one_verse, selection_id')
     .eq('user_id', userId)
     .not('one_verse', 'is', null);
 
@@ -372,7 +380,7 @@ export async function fetchOneVerseRecords(currentUserId?: string): Promise<OneV
   }
 
   return (data ?? []).reduce<OneVerseRecordsMap>((result, row) => {
-    const oneVerse = parseOneVerse(row.one_verse);
+    const oneVerse = recordVerse(row);
     if (oneVerse) {
       result[row.day_index] = {
         dayIndex: row.day_index,
@@ -432,35 +440,31 @@ export async function saveOneVerseSelection(dayIndex: number, oneVerse: OneVerse
   return { firstCompletion: !!oneVerse && !record?.completed_at };
 }
 
-export async function updateReadRecordOneVerse(dayIndex: number, oneVerse: OneVerse | null, currentUserId?: string): Promise<boolean> {
-  const userId = currentUserId ?? await getUserId();
-  if (!userId) return false;
-  
-  // 만약 update 시 read_date가 필요하다면 기존 레코드가 있는지부터 확인해야 하지만
-  // update 쿼리 자체는 기존 로우가 있을 때만 동작하므로 read_date 생략이 무방합니다.
-  const { error } = await supabase.from('reading_records').update({
-    one_verse: oneVerse ? serializeOneVerse(oneVerse) : null
-  }).eq('user_id', userId).eq('day_index', dayIndex);
-  if (error) {
-    console.error("One Verse Update Error:", error);
-    return false;
-  }
-  
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('records_updated'));
-  }
-  return true;
-}
+export type MemoryMethod = 'voice' | 'writing';
+type ProgressChange = { kind: 'memory'; value: MemoryMethod }
+  | { kind: keyof MemoData; value: NonNullable<MemoData[keyof MemoData]> };
 
-export async function updateMemorizeRecord(dayIndex: number, isMemorized: boolean, currentOneVerse: OneVerse, currentUserId?: string, method?: 'voice' | 'writing'): Promise<void> {
-  const userId = currentUserId ?? await getUserId();
-  if (!userId) return;
-  const updatedOneVerse = { ...currentOneVerse, isMemorized };
-  if (isMemorized) {
-    updatedOneVerse.memorizedAt = new Date().toISOString();
-    if (method) updatedOneVerse.memorizedMethods = Array.from(new Set([...(currentOneVerse.memorizedMethods ?? []), method]));
-  } else {
-    delete updatedOneVerse.memorizedAt;
-  }
-  await updateReadRecordOneVerse(dayIndex, updatedOneVerse, userId);
+// A partial update must never fall back to replacing a stale One Verse.
+export async function saveVerseProgress(
+  userId: string, day: number, verse: OneVerse, change: ProgressChange,
+): Promise<OneVerse> {
+  if (!userId) throw new Error('AUTH_REQUIRED');
+  const { book, chapter, verse: number, trackType, selectionId } = verse;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 20000);
+  const { data, error } = await Promise.resolve(supabase.rpc('save_one_verse_progress', {
+    p_owner: userId, p_day: day,
+    p_target: { book, chapter, verse: number, trackType, selectionId: selectionId ?? null },
+    p_kind: change.kind, p_value: change.value,
+    p_base: (change.kind === 'memory' ? verse.memorizedAt : verse.memoUpdatedAt) ?? null,
+  }).abortSignal(controller.signal)).finally(() => clearTimeout(timeout));
+  if (error) throw new Error(error.message);
+  const saved = parseOneVerse(data);
+  if (!saved || saved.book !== book || saved.chapter !== chapter || saved.verse !== number ||
+      saved.trackType !== trackType) throw new Error('WRITE_FAILED');
+  if (change.kind === 'memory' && (!saved.isMemorized || !saved.memorizedAt ||
+      !saved.memorizedMethods?.includes(change.value))) throw new Error('WRITE_FAILED');
+  if (selectionId) saved.selectionId = selectionId;
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('records_updated'));
+  return saved;
 }

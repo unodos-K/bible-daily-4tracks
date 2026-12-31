@@ -23,12 +23,14 @@ const mocks = {
       reads++;
       return { dayIndex: d, oneVerse: { ...verse } };
     },
-    updateReadRecordOneVerse: async (d, value, user) => {
+    saveVerseProgress: async (user, d, base, {kind, value}) => {
       assert.equal(user, id);
       assert.equal(d, day);
+      if (base.verse !== verse.verse) throw new Error("STALE_SELECTION");
       writes++;
-      if (saveOK) verse = value;
-      return saveOK;
+      if (!saveOK) throw new Error("WRITE_FAILED");
+      verse = { ...verse, memo: { ...verse.memo, [kind]: value }, memoUpdatedAt: String(writes) };
+      return { ...verse };
     },
   },
 };

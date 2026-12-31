@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import confetti from 'canvas-confetti';
 import { calculateSimilarity, normalizeMemoryAnswer } from '@/lib/utils';
-import { OneVerse } from '@/lib/storage';
+import type { MemoryMethod, OneVerse } from '@/lib/storage';
 import { loadChunkedBibleText } from '@/lib/chunkedBibleText';
 
 export interface TrainerStep {
@@ -10,7 +10,13 @@ export interface TrainerStep {
   hiddenIndices: number[];
 }
 
-export function useMemoryTrainer({ oneVerse, onComplete }: { oneVerse: OneVerse, onComplete: (method?: 'voice' | 'writing') => void }) {
+export type TrainerResult = 'none' | 'success' | 'fail' | 'saving' | 'save-error' | 'changed' | 'auth-error';
+
+export function useMemoryTrainer({ oneVerse, save, onSaved }: {
+  oneVerse: OneVerse;
+  save: (method: MemoryMethod) => Promise<OneVerse>;
+  onSaved: (saved: OneVerse) => void;
+}) {
   const [freshRawText, setFreshRawText] = useState<string | null>(null);
   const [isBibleTextLoading, setIsBibleTextLoading] = useState(true);
   const [bibleTextLoadError, setBibleTextLoadError] = useState(false);
@@ -55,10 +61,12 @@ export function useMemoryTrainer({ oneVerse, onComplete }: { oneVerse: OneVerse,
   const [intervalSeconds, setIntervalSeconds] = useState<number>(5);
   const [stepIndex, setStepIndex] = useState(0);
   const [elapsed, setElapsed] = useState(0); 
-  const [hasCompleted, setHasCompleted] = useState(false);
+  const saving = useRef(false);
+  const mounted = useRef(false);
+  const animation = useRef<number | null>(null);
 
   const [isListening, setIsListening] = useState(false);
-  const [testResult, setTestResult] = useState<'none' | 'success' | 'fail'>('none');
+  const [testResult, setTestResult] = useState<TrainerResult>('none');
   const [speechResult, setSpeechResult] = useState('');
   const [showAnswer, setShowAnswer] = useState(false);
   const [challengeMethod, setChallengeMethod] = useState<'voice' | 'writing' | null>(null);
@@ -72,6 +80,7 @@ export function useMemoryTrainer({ oneVerse, onComplete }: { oneVerse: OneVerse,
   interface SpeechRecognitionInstance {
     start: () => void;
     stop: () => void;
+    abort: () => void;
     onresult: ((event: { results: { transcript: string }[][] }) => void) | null;
     onerror: ((event: { error: string }) => void) | null;
     onend: (() => void) | null;
@@ -187,56 +196,85 @@ export function useMemoryTrainer({ oneVerse, onComplete }: { oneVerse: OneVerse,
     }
   }, [elapsed, intervalSeconds, stepState, isLastStep, steps.length]);
 
+  function cancelRecognition() {
+    const rec = recognitionRef.current;
+    recognitionRef.current = null;
+    rec?.abort();
+  }
+
   useEffect(() => {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (SpeechRecognition) {
-      const recognition = new SpeechRecognition();
-      recognition.lang = 'ko-KR';
-      recognition.continuous = false;
-      recognition.interimResults = false;
-      recognitionRef.current = recognition;
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      cancelRecognition();
+      if (animation.current !== null) cancelAnimationFrame(animation.current);
+    };
+  }, []);
 
-      const rec = recognitionRef.current;
-      if (!rec) return;
-      rec.onresult = (event: { results: { transcript: string }[][] }) => {
-        const transcript = event.results[0][0].transcript;
-        setSpeechResult(transcript);
-        
-        const sim = calculateSimilarity(displayString, transcript);
-        if (sim >= 0.8) {
-          setTestResult('success');
-        } else {
-          setTestResult('fail');
-        }
-      };
-
-      rec.onerror = (event: { error: string }) => {
-        console.error("Speech recognition error", event.error);
-        setIsListening(false);
-        setTestResult('none');
-        alert("마이크를 사용할 수 없습니다. 권한을 확인해주세요.");
-      };
-
-      rec.onend = () => {
-        setIsListening(false);
-      };
+  // Persist on grading. Neither closing the result nor drawing a frame commits data.
+  async function persist(method: MemoryMethod) {
+    if (saving.current || !mounted.current) return;
+    saving.current = true;
+    setTestResult('saving');
+    let saved: OneVerse;
+    try {
+      saved = await save(method);
+    } catch (error) {
+      if (!mounted.current) return;
+      saving.current = false;
+      const reason = error instanceof Error ? error.message : '';
+      setTestResult(reason === 'STALE_SELECTION' ? 'changed'
+        : reason === 'AUTH_REQUIRED' ? 'auth-error' : 'save-error');
+      return;
     }
-  }, [displayString]);
+    if (!mounted.current) return;
+    setTestResult('success');
+    onSaved(saved);
+    triggerConfetti();
+  }
 
   const handleStartListening = () => {
-    if (!recognitionRef.current) {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
       alert("현재 브라우저에서는 음성 인식을 지원하지 않습니다. '쓰기 도전'을 이용해 주세요.");
       return;
     }
+    if (saving.current || recognitionRef.current) return;
     setTestResult('none');
     setSpeechResult('');
     setChallengeMethod('voice');
     setWritingError(null);
     setIsListening(true);
-    recognitionRef.current.start();
+    const recognition = new SpeechRecognition();
+    recognition.lang = 'ko-KR';
+    recognition.continuous = false;
+    recognition.interimResults = false;
+    const rec: SpeechRecognitionInstance = recognition;
+    recognitionRef.current = rec;
+    const finish = () => {
+      if (recognitionRef.current !== rec) return false;
+      recognitionRef.current = null;
+      setIsListening(false);
+      return true;
+    };
+    rec.onresult = event => {
+      if (!finish()) return;
+      const transcript = event.results[0][0].transcript;
+      setSpeechResult(transcript);
+      if (calculateSimilarity(displayString, transcript) >= 0.8) void persist('voice');
+      else setTestResult('fail');
+    };
+    rec.onerror = () => {
+      if (finish()) alert("마이크를 사용할 수 없습니다. 권한을 확인해주세요.");
+    };
+    rec.onend = finish;
+    try { rec.start(); } catch { rec.onerror({ error: 'start' }); }
   };
 
   const handleStartWritingChallenge = () => {
+    // stop() may still produce a final transcript after the user switches to writing.
+    cancelRecognition();
+    setIsListening(false);
     setTestResult('none');
     setChallengeMethod('writing');
     setWritingError(null);
@@ -245,7 +283,7 @@ export function useMemoryTrainer({ oneVerse, onComplete }: { oneVerse: OneVerse,
   const handleCheckWritingAnswer = () => {
     if (normalizeMemoryAnswer(writingAnswer) === normalizeMemoryAnswer(displayString)) {
       setWritingError(null);
-      setTestResult('success');
+      void persist('writing');
       return;
     }
 
@@ -269,6 +307,8 @@ export function useMemoryTrainer({ oneVerse, onComplete }: { oneVerse: OneVerse,
   };
 
   const handleDirectChallenge = () => {
+    cancelRecognition();
+    setIsListening(false);
     window.speechSynthesis.cancel();
     setIsPlayingTTS(false);
     setStepState('training');
@@ -286,7 +326,8 @@ export function useMemoryTrainer({ oneVerse, onComplete }: { oneVerse: OneVerse,
     setStepIndex(0);
     setElapsed(0);
     setIsPlaying(true);
-    setHasCompleted(false);
+    cancelRecognition();
+    setIsListening(false);
     setTestResult('none');
     setSpeechResult('');
     setShowAnswer(false);
@@ -296,6 +337,8 @@ export function useMemoryTrainer({ oneVerse, onComplete }: { oneVerse: OneVerse,
   };
 
   const jumpToPhase = (targetPhase: number) => {
+    cancelRecognition();
+    setIsListening(false);
     const index = steps.findIndex(s => s.phase === targetPhase);
     if (index !== -1) {
       setStepIndex(index);
@@ -305,6 +348,7 @@ export function useMemoryTrainer({ oneVerse, onComplete }: { oneVerse: OneVerse,
   };
 
   const triggerConfetti = () => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     const duration = 2000;
     const end = Date.now() + duration;
     const frame = () => {
@@ -325,18 +369,14 @@ export function useMemoryTrainer({ oneVerse, onComplete }: { oneVerse: OneVerse,
         zIndex: 9999
       });
       if (Date.now() < end) {
-        requestAnimationFrame(frame);
-      } else {
-        onComplete(challengeMethod ?? undefined);
+        animation.current = requestAnimationFrame(frame);
       }
     };
     frame();
   };
 
-  const handleComplete = () => {
-    if (hasCompleted) return;
-    setHasCompleted(true);
-    triggerConfetti();
+  const retrySave = () => {
+    if (testResult === 'save-error' && challengeMethod) void persist(challengeMethod);
   };
 
   return {
@@ -377,6 +417,6 @@ export function useMemoryTrainer({ oneVerse, onComplete }: { oneVerse: OneVerse,
     handleDirectChallenge,
     handleRestart,
     jumpToPhase,
-    handleComplete
+    retrySave
   };
 }

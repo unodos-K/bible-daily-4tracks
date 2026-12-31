@@ -7,7 +7,7 @@ import ShareModal from "@/components/ShareModal";
 import type { AuthUser } from "@/lib/auth";
 import { shareOneVerse } from "@/lib/share";
 import { getVerseLikes, toggleLike, type VerseLikeData } from "@/lib/social";
-import { updateMemorizeRecord, type OneVerseRecord } from "@/lib/storage";
+import type { OneVerseRecord } from "@/lib/storage";
 import { dateLabel, noteLines, reference, verseText } from "./collection";
 
 export function VerseSummary({ record, detail = false }: { record: OneVerseRecord; detail?: boolean }) {
@@ -29,7 +29,7 @@ export function VerseSummary({ record, detail = false }: { record: OneVerseRecor
   );
 }
 
-export default function VerseDetail({ record, user }: { record: OneVerseRecord; user: AuthUser }) {
+export default function VerseDetail({ record, user, onSaved }: { record: OneVerseRecord; user: AuthUser; onSaved: (verse: OneVerseRecord["oneVerse"]) => void }) {
   const { dayIndex, oneVerse: verse } = record;
   const router = useRouter();
   const notes = noteLines(verse);
@@ -57,16 +57,6 @@ export default function VerseDetail({ record, user }: { record: OneVerseRecord; 
       setError("아멘을 업데이트하지 못했습니다. 다시 시도해 주세요.");
     } finally {
       setLikeBusy(false);
-    }
-  }
-
-  async function complete(method?: "voice" | "writing") {
-    try {
-      await updateMemorizeRecord(dayIndex, true, verse, user.id, method);
-    } catch {
-      setError("마음새김을 저장하지 못했습니다. 다시 시도해 주세요.");
-    } finally {
-      setModal(null);
     }
   }
 
@@ -110,7 +100,7 @@ export default function VerseDetail({ record, user }: { record: OneVerseRecord; 
         </button>
       </div>
       {error && <p role="alert" className="mt-4 text-sm">{error}</p>}
-      {modal === "memory" && <MemoryTrainerModal oneVerse={verse} onClose={() => setModal(null)} onComplete={complete} />}
+      {modal === "memory" && <MemoryTrainerModal oneVerse={verse} onClose={() => setModal(null)} userId={user.id} dayIndex={dayIndex} onSaved={onSaved} />}
       {modal === "share" && (
         <ShareModal
           isOpen record={record} onClose={() => setModal(null)}

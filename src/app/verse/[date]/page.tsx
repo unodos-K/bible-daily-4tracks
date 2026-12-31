@@ -7,8 +7,7 @@ import {
   OneVerseRecordsMap,
   OneVerseRecord,
   OneVerse,
-  fetchOneVerseRecords,
-  updateMemorizeRecord
+  fetchOneVerseRecords
 } from "@/lib/storage";
 import { useAuth } from "@/components/AuthProvider";
 import { shareOneVerse } from "@/lib/share";
@@ -175,15 +174,12 @@ export default function VerseDetailPage() {
         <MemoryTrainerModal
           oneVerse={records[selectedDayIndexForMemory].oneVerse as OneVerse}
           onClose={() => setIsMemoryModalOpen(false)}
-          onComplete={async (method) => {
-            const verse = records[selectedDayIndexForMemory].oneVerse;
-            if (verse) {
-              await updateMemorizeRecord(selectedDayIndexForMemory, true, verse, authUser?.id, method);
-              const r = await fetchOneVerseRecords(authUser?.id);
-              setRecords(r);
-            }
-            setIsMemoryModalOpen(false);
-          }}
+          key={authUser?.id + ":" + selectedDayIndexForMemory}
+          userId={authUser?.id ?? ""}
+          dayIndex={selectedDayIndexForMemory}
+          onSaved={oneVerse => setRecords(current => current[selectedDayIndexForMemory]
+            ? { ...current, [selectedDayIndexForMemory]: { ...current[selectedDayIndexForMemory], oneVerse } }
+            : current)}
         />
       )}
 

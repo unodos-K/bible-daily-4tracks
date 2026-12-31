@@ -132,7 +132,10 @@ function Collection({ user }: { user: AuthUser }) {
           </div>
         )}
         {!records ? (!error && loading) : detail ? (
-          records[day] ? <VerseDetail key={day} record={records[day]} user={user} />
+          records[day] ? <VerseDetail key={day} record={records[day]} user={user}
+              onSaved={oneVerse => setRecords(current => current?.[day]
+                ? { ...current, [day]: { ...current[day], oneVerse } }
+                : current)} />
             : <p className="py-12 text-center text-sm">Day {day}에 선택한 One Verse가 없습니다.</p>
         ) : (
           <>

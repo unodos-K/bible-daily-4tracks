@@ -1,6 +1,6 @@
 import React from "react";
 import { Mic, PenLine, Heart, RotateCcw } from "lucide-react";
-import { TrainerStep } from "@/hooks/useMemoryTrainer";
+import type { TrainerStep, TrainerResult } from "@/hooks/useMemoryTrainer";
 import { OneVerse } from "@/lib/storage";
 
 interface MemoryTrainerContentProps {
@@ -11,7 +11,7 @@ interface MemoryTrainerContentProps {
   showAnswer: boolean;
   isTrainingFinished: boolean;
   currentStep: TrainerStep;
-  testResult: 'none' | 'success' | 'fail';
+  testResult: TrainerResult;
   handleStartListening: () => void;
   challengeMethod: 'voice' | 'writing' | null;
   writingAnswer: string;

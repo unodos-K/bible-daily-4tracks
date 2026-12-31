@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState, useRef } from 'react';
 import { X, Heart, Music } from 'lucide-react';
-import { OneVerse } from '@/lib/storage';
+import { saveVerseProgress, type OneVerse } from '@/lib/storage';
 import { useMemoryTrainer } from '@/hooks/useMemoryTrainer';
 import MemoryTrainerIntro from '@/components/memory/MemoryTrainerIntro';
 import MemoryTrainerProgress from '@/components/memory/MemoryTrainerProgress';
@@ -23,11 +23,18 @@ declare global {
 interface MemoryTrainerModalProps {
   oneVerse: OneVerse;
   onClose: () => void;
-  onComplete: (method?: 'voice' | 'writing') => void;
+  userId: string;
+  dayIndex: number;
+  onSaved: (saved: OneVerse) => void;
 }
 
-export default function MemoryTrainerModal({ oneVerse, onClose, onComplete }: MemoryTrainerModalProps) {
-  const trainerState = useMemoryTrainer({ oneVerse, onComplete });
+export default function MemoryTrainerModal({ oneVerse: selected, userId, dayIndex, onClose, onSaved }: MemoryTrainerModalProps) {
+  // A background refresh must not retarget an answer to a different selection.
+  const [oneVerse] = useState(selected);
+  const trainerState = useMemoryTrainer({
+    oneVerse, onSaved,
+    save: method => saveVerseProgress(userId, dayIndex, oneVerse, { kind: 'memory', value: method }),
+  });
 
   useEffect(() => {
     document.body.classList.add('modal-open');
@@ -67,7 +74,8 @@ export default function MemoryTrainerModal({ oneVerse, onClose, onComplete }: Me
 
   return (
     <div data-v2-memory className="fixed inset-0 z-[999] flex items-center justify-center bg-black/60 backdrop-blur-sm animate-in fade-in md:p-4">
-      <div className="bg-surface rounded-none md:rounded-3xl shadow-2xl w-full h-[100dvh] md:h-auto md:max-h-[85vh] max-w-lg flex flex-col relative animate-in zoom-in-95 border-0 md:border border-line overflow-hidden">
+      <div ref={node => { if (node) node.inert = trainerState.testResult !== 'none'; }}
+        className="bg-surface rounded-none md:rounded-3xl shadow-2xl w-full h-[100dvh] md:h-auto md:max-h-[85vh] max-w-lg flex flex-col relative animate-in zoom-in-95 border-0 md:border border-line overflow-hidden">
         <header data-v2-memory-header className="shrink-0 flex justify-between items-center gap-3 border-b border-line bg-surface px-5 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] backdrop-blur-md md:px-6 md:pt-5">
           <div className="flex min-w-0 items-center gap-2 text-action font-bold">
             <Heart size={20} className="shrink-0" />
@@ -165,7 +173,8 @@ export default function MemoryTrainerModal({ oneVerse, onClose, onComplete }: Me
       <MemoryTrainerResultModals
         testResult={trainerState.testResult}
         speechResult={trainerState.speechResult}
-        handleComplete={trainerState.handleComplete}
+        handleComplete={onClose}
+        retrySave={trainerState.retrySave}
         handleStartListening={trainerState.handleStartListening}
         handleRestart={trainerState.handleRestart}
       />

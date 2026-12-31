@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { 
   ReadingSettings, ReadRecordsMap, OneVerse, OneVerseCandidate, ShareableOneVerseRecord,
   fetchReadingSettings, fetchReadRecords, fetchOneVerseRecord,
-  saveOneVerseSelection, updateMemorizeRecord,
+  saveOneVerseSelection,
   saveReadingSettings, fetchOneVerseCandidates, saveOneVerseCandidate, removeOneVerseCandidate
 } from "@/lib/storage";
 import { getReadingAchievement, type ReadingAchievement } from "@/lib/readingAchievements";
@@ -341,7 +341,6 @@ export function useBibleReader() {
         reportFailure("저장하지 못했습니다. 다른 화면에서 기록이 변경되었다면 새로고침 후 다시 시도해 주세요.");
         return;
       }
-      setConfirmedVerse(verse);
       setSelectedVerse(null);
       setPendingVerse(null);
       setShowReselectModal(false);
@@ -351,6 +350,11 @@ export function useBibleReader() {
       const refreshed = await fetchReadRecords(readerUserId).catch(() => null);
       if (scope.current !== operationScope) return;
       if (refreshed) setRecords(refreshed);
+      // Use the server selection version even for the celebration's direct trainer.
+      const selected = refreshed ? refreshed[dayIndex]
+        : verse ? await fetchOneVerseRecord(dayIndex, readerUserId).catch(() => ({ oneVerse: verse })) : null;
+      if (scope.current !== operationScope) return;
+      setConfirmedVerse(selected?.oneVerse ?? null);
       // The write checks the previous verse against the server. Only an empty slot on a
       // completed Day qualifies for replay, not a direct replacement.
       const reselected = !result.firstCompletion && !confirmedVerse && !!verse;
@@ -406,15 +410,11 @@ export function useBibleReader() {
     await persistSelection(null);
   };
 
-  const handleMemoryComplete = async (method?: 'voice' | 'writing') => {
-    if (confirmedVerse) {
-      await updateMemorizeRecord(dayIndex, true, confirmedVerse, authUser?.id, method);
-      setConfirmedVerse({ ...confirmedVerse, isMemorized: true, memorizedAt: new Date().toISOString(),
-        memorizedMethods: method ? Array.from(new Set([...(confirmedVerse.memorizedMethods ?? []), method])) : confirmedVerse.memorizedMethods });
-      const r = await fetchReadRecords(authUser?.id);
-      setRecords(r);
-      setIsMemoryModalOpen(false);
-    }
+  const handleMemoryComplete = (saved: OneVerse) => {
+    setConfirmedVerse(saved);
+    setRecords(current => current[dayIndex]
+      ? { ...current, [dayIndex]: { ...current[dayIndex], oneVerse: saved } }
+      : current);
   };
 
   useEffect(() => {

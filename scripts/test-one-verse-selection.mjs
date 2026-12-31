@@ -88,12 +88,78 @@ try {
   assert.ok((await row(7)).completed_at);
   assert.equal(new Date((await row(7)).read_date).toISOString().slice(0,10),'2020-01-01','legacy date preserved');
   await db.exec('RESET ROLE');
+  // Apply the progress migration over existing records, including a legacy
+  // selection without a version, using the real selection + activity triggers.
+  await db.exec(await readFile(new URL('../supabase/migrations/20270101000100_one_verse_progress.sql',import.meta.url),'utf8'));
+  await db.exec(`GRANT UPDATE(one_verse) ON reading_records TO authenticated;
+    ALTER TABLE reading_records ENABLE ROW LEVEL SECURITY;
+    CREATE POLICY read_all_fixture ON reading_records FOR SELECT TO authenticated USING (true);
+    CREATE POLICY edit_own ON reading_records FOR UPDATE TO authenticated
+      USING (user_id=auth.uid()) WITH CHECK (user_id=auth.uid());`);
+  const progress = async (day, target, kind, value, base=null, owner=user) =>
+    (await db.query('SELECT save_one_verse_progress($1,$2,$3,$4,$5::jsonb,$6) saved',
+      [owner,day,target,kind,JSON.stringify(value),base])).rows[0].saved;
+  const identity = r => {
+    const {book,chapter,verse,trackType=null}=r.one_verse;
+    return {book,chapter,verse,trackType,selectionId:r.selection_id};
+  };
+  await as(user);
+  const legacy=await row(1), target=identity(legacy);
+  assert.equal(target.selectionId,null);
+  const note=await progress(1,target,'prayer','new prayer');
+  const write=await progress(1,target,'memory','writing');
+  assert.equal(write.memo.prayer,'new prayer');
+  assert.equal(write.memoUpdatedAt,note.memoUpdatedAt);
+  assert.deepEqual(await progress(1,target,'memory','writing'),write,'lost-response retry is idempotent');
+  const voice=await progress(1,target,'memory','voice');
+  assert.deepEqual(voice.memorizedMethods,['writing','voice']);
+  const next=await progress(1,target,'thanks','thanks',note.memoUpdatedAt);
+  assert.equal(next.memorizedAt,voice.memorizedAt);
+  assert.deepEqual(next.memorizedMethods,voice.memorizedMethods);
+  assert.deepEqual(next.memo,{prayer:'new prayer',thanks:'thanks'});
+  await assert.rejects(progress(1,target,'prayer','stale',note.memoUpdatedAt),/STALE_MEMO/);
+  await assert.rejects(progress(1,target,'memory','other'),/INVALID_METHOD/);
+  await assert.rejects(progress(1,target,'book','changed'),/INVALID_CHANGE/);
+  await assert.rejects(progress(1,{...target,verse:2},'memory','voice'),/STALE_SELECTION/);
+  await assert.rejects(progress(12,target,'memory','voice'),/STALE_SELECTION/);
+  assert.deepEqual((await row(1)).one_verse,next);
+  assert.deepEqual((await row(1)).completed_at,legacy.completed_at);
+  assert.deepEqual((await row(1)).read_date,legacy.read_date);
+  await as(friend);
+  await assert.rejects(progress(1,target,'memory','voice'),/AUTH_REQUIRED/);
+  await as('', 'anon');
+  await assert.rejects(progress(1,target,'memory','voice'),/permission denied/);
+  await db.exec('RESET ROLE');
+  assert.equal((await db.query("SELECT count(*) n FROM notifications WHERE actor_id=$1 AND type='memorization_completed' AND related_day_index=1 AND metadata ? 'method'",[user])).rows[0].n,2);
+  assert.equal((await db.query('SELECT count(*) n FROM one_verse_likes')).rows[0].n,1);
+  assert.equal((await db.query('SELECT count(*) n FROM one_verse_candidates')).rows[0].n,1);
+  await as(user);
+  const rich={...a,trackType:'ot',memo:'legacy text',other:{key:'preserve'}};
+  await select(8,rich);
+  const eight=identity(await row(8));
+  assert.ok(eight.selectionId);
+  const edited=await progress(8,eight,'prayer','read');
+  assert.deepEqual(edited.memo,{meditation:'legacy text',prayer:'read'});
+  assert.deepEqual(edited.other,rich.other);
+  assert.deepEqual(identity(await row(8)),eight);
+  await select(8,b,edited);
+  await assert.rejects(progress(8,eight,'memory','writing'),/STALE_SELECTION/);
+  await select(8,null,b);
+  await assert.rejects(progress(8,eight,'memory','voice'),/STALE_SELECTION/);
+  await select(8,rich);
+  assert.notEqual(identity(await row(8)).selectionId,eight.selectionId);
+  await assert.rejects(progress(8,eight,'memory','writing'),/STALE_SELECTION/);
+  await assert.rejects(progress(8,eight,'thanks','wrong selection'),/STALE_SELECTION/);
+  assert.deepEqual((await row(8)).one_verse,rich);
+  console.log('PASS atomic memory + notes, idempotent retry, method union, notifications, RLS, legacy records, replacement, removal and same-verse reselection.');
+  await db.exec('RESET ROLE');
   await db.exec(`CREATE FUNCTION reject_selection() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'test failure'; END $$;
     CREATE TRIGGER test_failure BEFORE UPDATE ON reading_records FOR EACH ROW EXECUTE FUNCTION reject_selection();`);
   await as(user);
   const count=(await db.query('SELECT count(*) n FROM one_verse_selection_history')).rows[0].n;
-  await assert.rejects(select(1,b,a),/test failure/);
-  assert.deepEqual((await row(1)).one_verse,a);
+  await assert.rejects(select(1,b,next),/test failure/);
+  await assert.rejects(progress(1,target,'memory','voice',next.memorizedAt),/test failure/);
+  assert.deepEqual((await row(1)).one_verse,next);
   assert.equal((await db.query('SELECT count(*) n FROM one_verse_selection_history')).rows[0].n,count,'archive rolls back with failed write');
   console.log('PASS: first-selection auto-completion, replacement/reset, CAS/retry, preserved dates/Marks/likes/notifications, archive RLS, failure rollback (local PGlite).');
 } finally { await db.close(); }

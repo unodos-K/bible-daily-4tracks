@@ -3,7 +3,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, CheckSquare, ChevronLeft, Copy, Footprints, Plus } from "lucide-react";
-import { MemoData, fetchOneVerseRecord, OneVerseRecord, updateReadRecordOneVerse } from "@/lib/storage";
+import { MemoData, fetchOneVerseRecord, OneVerseRecord, saveVerseProgress } from "@/lib/storage";
 import { useAuth } from "@/components/AuthProvider";
 import { clearDraft, draftKey, readDraft, writeDraft, type MemoInput } from "@/lib/memoDraft";
 
@@ -252,24 +252,17 @@ function MemoEditor({ userId, dayIndex }: { userId: string; dayIndex: number }) 
     setIsSaving(true);
     setErrorMessage(null);
     try {
-      const latest = await fetchOneVerseRecord(dayIndex, userId);
-      if (!latest || draftKey(userId, dayIndex, latest.oneVerse) !== key) {
-        setErrorMessage("One Verse가 변경되었습니다. 작성한 글을 복사한 뒤 다시 열어 주세요.");
-        return;
-      }
-      if ((latest.oneVerse.memoUpdatedAt ?? "") !== (verse.memoUpdatedAt ?? "")) {
-        setErrorMessage("새로 저장된 발자국이 있습니다. 작성한 글을 복사한 뒤 다시 열어 주세요.");
-        return;
-      }
-      const nextMemoData = { ...parseInitialMemo(latest.oneVerse.memo), [section]: value };
-      const updatedVerse = { ...latest.oneVerse, memo: nextMemoData, memoUpdatedAt: new Date().toISOString() };
-      const success = await updateReadRecordOneVerse(dayIndex, updatedVerse, userId);
-      if (!success) throw new Error("Save failed");
-      setRecord({ ...latest, oneVerse: updatedVerse });
-      setMemoData(nextMemoData);
+      const updated = await saveVerseProgress(userId, dayIndex, verse, { kind: section, value: value ?? "" });
+      setRecord({ ...record, oneVerse: updated });
+      setMemoData(parseInitialMemo(updated.memo));
       finishEditing();
-    } catch {
-      setErrorMessage("저장하지 못했습니다. 네트워크 상태를 확인한 뒤 다시 시도해 주세요.");
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : "";
+      setErrorMessage(reason === "STALE_SELECTION"
+        ? "One Verse가 변경되었습니다. 작성한 글을 복사한 뒤 다시 열어 주세요."
+        : reason === "STALE_MEMO"
+          ? "새로 저장된 발자국이 있습니다. 작성한 글을 복사한 뒤 다시 열어 주세요."
+          : "저장하지 못했습니다. 네트워크 상태를 확인한 뒤 다시 시도해 주세요.");
     } finally {
       setIsSaving(false);
     }

@@ -9,7 +9,7 @@ const prefix = "oneverse:memo-draft:v1:";
 const lifetime = 24 * 60 * 60 * 1000;
 
 export function draftKey(userId: string, day: number, verse: OneVerse) {
-  return prefix + JSON.stringify([userId, day, verse.trackType, verse.book, verse.chapter, verse.verse]);
+  return prefix + JSON.stringify([userId, day, verse.trackType, verse.book, verse.chapter, verse.verse, ...(verse.selectionId ? [verse.selectionId] : [])]);
 }
 
 function validInput(input: MemoInput): boolean {

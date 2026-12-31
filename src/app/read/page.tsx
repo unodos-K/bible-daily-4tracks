@@ -347,7 +347,10 @@ export default function BibleViewerPage() {
         <MemoryTrainerModal
           oneVerse={confirmedVerse}
           onClose={() => setIsMemoryModalOpen(false)}
-          onComplete={handleMemoryComplete}
+          key={authUser.id + ":" + dayIndex}
+          userId={authUser.id}
+          dayIndex={dayIndex}
+          onSaved={handleMemoryComplete}
         />
       )}
 
