@@ -1,110 +1,117 @@
-import React from "react";
 import Link from "next/link";
-import { BookOpen, UserCheck } from "lucide-react";
-import { FriendProfile, FriendFeedItem } from "@/lib/social";
+import { ChevronRight } from "lucide-react";
+import type { FriendProfile, FriendPost } from "@/lib/social";
 import LikeButton from "./LikeButton";
 import AvatarImage from "@/components/AvatarImage";
 
-interface FriendListWidgetProps {
-  friends: FriendProfile[];
-  friendsFeed: Record<string, FriendFeedItem[]>;
-  handleLike: (friendId: string, item: FriendFeedItem) => void;
-  handleTouchStart: (id: string) => void;
-  handleTouchEnd: () => void;
+const dateKey = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" });
+const clock = new Intl.DateTimeFormat("ko-KR", {
+  timeZone: "Asia/Seoul",
+  hour: "numeric",
+  minute: "2-digit",
+});
+function timestamp(iso: string) {
+  const date = new Date(iso);
+  const key = dateKey.format(date);
+  const today = dateKey.format(new Date());
+  if (key === today) return "오늘 " + clock.format(date);
+  if (key === dateKey.format(Date.now() - 86400000)) return "어제 " + clock.format(date);
+  return key.slice(0, 4) === today.slice(0, 4) ? key.slice(5).replace("-", ". ") : key.replaceAll("-", ". ");
+}
+
+function Profile({
+  person,
+  subtitle,
+}: {
+  person: Pick<FriendProfile, "nickname" | "name" | "avatar_url">;
+  subtitle: React.ReactNode;
+}) {
+  const name = (person.nickname || person.name || "친구").split("#")[0];
+  return (
+    <>
+      <span
+        aria-hidden
+        className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full bg-emerald-100 font-semibold text-emerald-900 dark:bg-emerald-900/60 dark:text-emerald-200"
+      >
+        {person.avatar_url ? (
+          <AvatarImage src={person.avatar_url} size={40} alt="" className="h-full w-full object-cover" />
+        ) : (
+          Array.from(name)[0]
+        )}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-bold">{name}</span>
+        <span className="block truncate text-xs font-normal text-stone-500 dark:text-stone-400">
+          {subtitle}
+        </span>
+      </span>
+    </>
+  );
 }
 
 export default function FriendListWidget({
   friends,
-  friendsFeed,
-  handleLike,
-  handleTouchStart,
-  handleTouchEnd
-}: FriendListWidgetProps) {
-  if (friends.length === 0) {
-    return (
-      <div data-v2-empty-state className="text-center text-stone-500 py-10 text-sm">
-        아직 등록된 친구가 없습니다. <br/>[친구 찾기]에서 닉네임으로 검색해보세요!
-      </div>
-    );
-  }
-
+  references,
+}: {
+  friends: FriendProfile[];
+  references: Record<string, string> | null;
+}) {
   return (
-    <div className="flex flex-col gap-3">
-      {friends.map(friend => {
-        const latestFeed = friendsFeed[friend.id]?.[0];
+    <ul className="divide-y divide-stone-200 dark:divide-stone-800">
+      {friends.map((friend) => (
+        <li key={friend.id}>
+          <Link href={`/friend/${friend.id}`} className="flex items-center gap-3 py-3.5 text-sm">
+            <Profile
+              person={friend}
+              subtitle={references ? references[friend.id] || "아직 남긴 발자국이 없습니다." : "불러오는 중…"}
+            />
+            <ChevronRight size={18} aria-hidden className="text-stone-400" />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
-        return (
-          <article
-            data-v2-friend-card
-            key={friend.id} 
-            className="bg-white dark:bg-stone-900 p-3.5 sm:p-4 rounded-2xl shadow-xs border border-stone-200/70 dark:border-stone-800 flex flex-col gap-2.5 group transition-all"
-            onTouchStart={() => handleTouchStart(friend.id)}
-            onTouchEnd={handleTouchEnd}
-            onTouchCancel={handleTouchEnd}
-          >
-            {/* 친구 헤더 */}
-            <Link href={`/friend/${friend.id}`} className="flex items-center justify-between w-full group/link">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-stone-200 dark:bg-stone-800 overflow-hidden flex-shrink-0 group-hover/link:ring-2 ring-sky-500 transition-all">
-                  {friend.avatar_url ? (
-                    <AvatarImage src={friend.avatar_url} alt={friend.name} size={40} className="w-full h-full object-cover" />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center text-stone-400">
-                      <UserCheck size={18} />
-                    </div>
-                  )}
-                </div>
-                <div className="flex flex-col min-w-0">
-                  <div className="flex items-center gap-1 min-w-0">
-                    <span className="font-bold text-sm sm:text-base text-stone-800 dark:text-stone-100 group-hover/link:text-sky-600 dark:group-hover/link:text-sky-400 transition-colors truncate">
-                      {(friend.nickname || friend.name).split('#')[0]}
-                    </span>
-                    {friend.nickname?.includes('#') && (
-                      <span className="text-xs font-normal text-stone-400 shrink-0">
-                        #{friend.nickname.split('#')[1]}
-                      </span>
-                    )}
-                  </div>
-                  {friend.name && friend.nickname && (
-                    <span className="text-[11px] font-medium text-stone-400 dark:text-stone-500 truncate">
-                      카카오 이름: {friend.name}
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              <span className="text-xs font-semibold text-sky-600 dark:text-sky-400 group-hover/link:underline shrink-0 ml-2">
-                발자국 보기 &rsaquo;
-              </span>
-            </Link>
-            
-            {/* 최신 One Verse 노출 (심플 & 컴팩트) */}
-            {latestFeed ? (
-              <div data-v2-scripture-preview className="p-3 bg-stone-50 dark:bg-stone-950/80 rounded-xl text-xs sm:text-sm border border-stone-100 dark:border-stone-800/80 flex flex-col gap-2">
-                <div className="flex justify-between items-center text-xs">
-                  <span className="font-bold text-sky-600 dark:text-sky-400">
-                    <BookOpen size={14} /> {latestFeed.one_verse?.reference || `Day ${latestFeed.day_index}`}
-                  </span>
-                  <span className="text-[11px] font-medium text-stone-400">
-                    Day {latestFeed.day_index}
-                  </span>
-                </div>
-                
-                <p data-v2-scripture className="font-semibold text-stone-700 dark:text-stone-200 leading-relaxed text-xs sm:text-sm line-clamp-2">
-                  &ldquo;{latestFeed.one_verse?.displayText || latestFeed.one_verse?.rawText}&rdquo;
-                </p>
-                
-                {/* 아멘 버튼 연동 */}
-                <div className="flex justify-end pt-1 mt-0.5 border-t border-stone-200/50 dark:border-stone-800/50">
-                  <LikeButton item={latestFeed} onLike={() => handleLike(friend.id, latestFeed)} />
-                </div>
-              </div>
-            ) : (
-              <div className="text-[11px] text-stone-400 py-1 pl-1">아직 남긴 발자국이 없습니다.</div>
-            )}
-          </article>
-        );
-      })}
-    </div>
+export function VersePost({
+  item,
+  viewerId,
+  onLike,
+}: {
+  item: FriendPost;
+  viewerId: string;
+  onLike: () => Promise<void>;
+}) {
+  const href = `/friend/${item.user_id}`;
+  return (
+    <article
+      data-v2-friend-card
+      className="rounded-2xl border border-stone-200 bg-white px-4 pb-1 pt-3 dark:border-stone-800 dark:bg-stone-900"
+    >
+      <div className="flex items-center gap-2">
+        <Link href={href} className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 text-sm">
+          <Profile
+            person={item}
+            subtitle={<time dateTime={item.completed_at}>{timestamp(item.completed_at)}</time>}
+          />
+        </Link>
+        <span className="text-xs text-stone-500 dark:text-stone-400">Day {item.day_index}</span>
+      </div>
+      <blockquote
+        data-v2-scripture
+        className="mb-2 mt-3 whitespace-pre-line break-keep text-[17px] leading-[1.78] tracking-tight [overflow-wrap:anywhere]"
+      >
+        “{item.one_verse.displayText || item.one_verse.rawText}”
+      </blockquote>
+      <p className="mb-3 text-[13px] font-semibold text-emerald-700 dark:text-emerald-300">
+        {item.one_verse.reference}
+      </p>
+      <div className="flex flex-wrap items-center justify-between border-t border-stone-200 text-[13px] text-stone-600 dark:border-stone-700/60 dark:text-stone-300">
+        <LikeButton item={item} onLike={onLike} viewerId={viewerId} feed />
+        <Link href={href} className="flex min-h-11 items-center gap-1">
+          발자국 보기 <ChevronRight aria-hidden size={16} />
+        </Link>
+      </div>
+    </article>
   );
 }

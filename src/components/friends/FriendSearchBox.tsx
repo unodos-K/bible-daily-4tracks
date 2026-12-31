@@ -8,12 +8,11 @@ interface FriendSearchBoxProps {
   setSearchQuery: (query: string) => void;
   searchResults: FriendProfile[];
   isSearching: boolean;
+  searched: boolean;
   friends: FriendProfile[];
   sentRequests: string[];
   handleSearch: () => void;
   handleSendRequest: (friendId: string) => void;
-  handleTouchStart: (id: string) => void;
-  handleTouchEnd: () => void;
 }
 
 export default function FriendSearchBox({
@@ -21,12 +20,11 @@ export default function FriendSearchBox({
   setSearchQuery,
   searchResults,
   isSearching,
+  searched,
   friends,
   sentRequests,
   handleSearch,
   handleSendRequest,
-  handleTouchStart,
-  handleTouchEnd
 }: FriendSearchBoxProps) {
   // 이미 친구 상태인 유저 제외 필터링
   const filteredResults = searchResults.filter(user => !friends.some(f => f.id === user.id));
@@ -38,14 +36,15 @@ export default function FriendSearchBox({
         <input 
           type="text" 
           placeholder="친구의 닉네임을 입력하세요" 
-          className="flex-1 px-4 py-2.5 text-sm bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500"
+          aria-label="친구 닉네임"
+          className="min-w-0 flex-1 px-4 py-2.5 text-base bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500"
           value={searchQuery}
           onChange={e => setSearchQuery(e.target.value)}
-          onKeyDown={e => e.key === 'Enter' && handleSearch()}
+          onKeyDown={e => e.key === 'Enter' && !e.nativeEvent.isComposing && handleSearch()}
         />
         <button 
           onClick={handleSearch}
-          disabled={isSearching}
+          disabled={isSearching || !searchQuery.trim()}
           aria-label="친구 검색"
           className="px-4 bg-stone-800 hover:bg-stone-900 dark:bg-stone-100 dark:hover:bg-stone-200 text-white dark:text-stone-900 font-bold rounded-xl transition-colors text-sm flex items-center justify-center cursor-pointer"
         >
@@ -55,7 +54,7 @@ export default function FriendSearchBox({
       
       {/* 검색 결과 리스트 */}
       <div className="flex flex-col gap-2.5 mt-2">
-        {filteredResults.length === 0 && searchQuery !== "" && !isSearching && (
+        {filteredResults.length === 0 && searched && !isSearching && (
           <div data-v2-empty-state className="text-center text-stone-500 text-sm py-8 bg-white dark:bg-stone-900 rounded-2xl border border-stone-100 dark:border-stone-800">
             검색 결과가 없거나 이미 친구로 등록되어 있습니다.
           </div>
@@ -69,9 +68,6 @@ export default function FriendSearchBox({
               data-v2-friend-card
               key={user.id} 
               className="bg-white dark:bg-stone-900 p-3.5 sm:p-4 rounded-2xl shadow-xs border border-stone-200/70 dark:border-stone-800 flex items-center justify-between gap-3 group transition-all"
-              onTouchStart={() => handleTouchStart(user.id)}
-              onTouchEnd={handleTouchEnd}
-              onTouchCancel={handleTouchEnd}
             >
               {/* 유저 프로필 정보 (썸네일 + 닉네임 + 카카오 이름) */}
               <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -85,7 +81,7 @@ export default function FriendSearchBox({
                   )}
                 </div>
 
-                <div className="flex flex-col min-w-0">
+                <div className="flex min-w-0 flex-col">
                   <div className="flex items-center gap-1 min-w-0">
                     <span className="font-bold text-sm sm:text-base text-stone-800 dark:text-stone-100 truncate">
                       {(user.nickname || user.name).split('#')[0]}
@@ -108,12 +104,12 @@ export default function FriendSearchBox({
               <div className="shrink-0">
                 {isPendingRequest ? (
                   <span className="px-3 py-1.5 bg-stone-100 dark:bg-stone-800 text-stone-400 font-semibold text-xs rounded-lg select-none">
-                    요청 대기중
+                    요청 대기 중
                   </span>
                 ) : (
                   <button 
                     onClick={() => handleSendRequest(user.id)} 
-                    className="px-3 py-1.5 bg-sky-100 hover:bg-sky-200 dark:bg-sky-950/60 dark:hover:bg-sky-900/80 text-sky-700 dark:text-sky-300 font-bold text-xs rounded-lg transition-colors flex items-center gap-1 cursor-pointer"
+                    className="min-h-11 px-3 py-1.5 bg-sky-100 hover:bg-sky-200 dark:bg-sky-950/60 dark:hover:bg-sky-900/80 text-sky-700 dark:text-sky-300 font-bold text-xs rounded-lg transition-colors flex items-center gap-1 cursor-pointer"
                   >
                     <UserPlus size={14} /> 친구 추가
                   </button>

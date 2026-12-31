@@ -188,8 +188,7 @@ export async function getFriendsList(currentUserId?: string): Promise<FriendProf
     .eq('status', 'accepted');
 
   if (error || !data) {
-    console.error("getFriendsList error:", error);
-    return [];
+    throw error ?? new Error("Friend list unavailable");
   }
 
   const friendsMap = new Map<string, FriendProfile>();
@@ -210,108 +209,89 @@ export async function getFriendsList(currentUserId?: string): Promise<FriendProf
   return Array.from(friendsMap.values());
 }
 
-/**
- * Builds the list-card feed with two batch queries, regardless of friend count.
- * The list UI only renders each friend's latest One Verse, so older records are
- * discarded after the ordered batch response is mapped by author.
- */
+export type FriendPost = Omit<FriendFeedItem, "one_verse"> & {
+  one_verse: Pick<OneVerse, "reference" | "displayText" | "rawText">;
+};
+
+const PAGE_SIZE = 10;
+export type FeedCursor = { completed_at: string; user_id: string; day_index: number };
+
+// Include only the public verse fields. A footprint's memo is private to its writer.
 export async function getFriendsFeed(
   friends: FriendProfile[],
-  currentUserId: string,
-): Promise<Record<string, FriendFeedItem[]>> {
-  const friendIds = Array.from(new Set(friends.map((friend) => friend.id)));
-  const feedByFriend: Record<string, FriendFeedItem[]> = Object.fromEntries(
-    friendIds.map((friendId) => [friendId, []]),
-  );
-  if (friendIds.length === 0) return feedByFriend;
-
-  const profileById = new Map(friends.map((friend) => [friend.id, friend]));
-  const { data: records, error: recordError } = await supabase
-    .from('reading_records')
-    .select('user_id, day_index, read_date, completed_at, one_verse')
-    .in('user_id', friendIds)
-    .not('one_verse', 'is', null)
-    .not('completed_at', 'is', null)
-    .order('completed_at', { ascending: false });
-
-  if (recordError || !records) {
-    console.error('getFriendsFeed records error:', recordError);
-    return feedByFriend;
+  viewerId: string,
+  cursor: FeedCursor | null = null,
+): Promise<{ items: FriendPost[]; next: FeedCursor | null }> {
+  const profiles = new Map(friends.map(friend => [friend.id, friend]));
+  if (!profiles.size) return { items: [], next: null };
+  let query = supabase.from("reading_records")
+    .select("user_id,day_index,read_date,completed_at,reference:one_verse->>reference,displayText:one_verse->>displayText,rawText:one_verse->>rawText")
+    .in("user_id", Array.from(profiles.keys()))
+    .not("one_verse", "is", null)
+    .not("completed_at", "is", null);
+  // Stable tie-breakers keep new arrivals from moving the next page boundary.
+  if (cursor) {
+    const { completed_at: time, user_id: user, day_index: day } = cursor;
+    query = query.or([
+      `completed_at.lt.${time}`,
+      `and(completed_at.eq.${time},user_id.lt.${user})`,
+      `and(completed_at.eq.${time},user_id.eq.${user},day_index.lt.${day})`,
+    ].join(","));
   }
+  const { data, error } = await query
+    .order("completed_at", { ascending: false })
+    .order("user_id", { ascending: false })
+    .order("day_index", { ascending: false })
+    .limit(PAGE_SIZE + 1);
+  if (error || !data) throw error ?? new Error("Feed unavailable");
+  const page = data.slice(0, PAGE_SIZE);
+  const last = page[page.length - 1];
+  const next = data.length > PAGE_SIZE && last?.completed_at
+    ? { completed_at: last.completed_at, user_id: last.user_id, day_index: last.day_index }
+    : null;
+  if (!page.length) return { items: [], next };
+  const { data: likes, error: likeError } = await supabase.from("one_verse_likes")
+    .select("liker_id, author_id, day_index, profiles!liker_id(name, nickname)")
+    .or(page.map(row => `and(author_id.eq.${row.user_id},day_index.eq.${row.day_index})`).join(","));
+  if (likeError) throw likeError;
 
-  const latestRecordByFriend = new Map<string, {
-    dayIndex: number;
-    readDate: string;
-    completedAt: string;
-    oneVerse: OneVerse;
-  }>();
-
-  for (const record of records) {
-    if (latestRecordByFriend.has(record.user_id) || !record.completed_at) continue;
-    const oneVerse = parseOneVerse(record.one_verse);
-    if (!oneVerse) continue;
-
-    latestRecordByFriend.set(record.user_id, {
-      dayIndex: record.day_index,
-      readDate: record.read_date,
-      completedAt: record.completed_at,
-      oneVerse,
+  const items = page.flatMap((row): FriendPost[] => {
+    const friend = profiles.get(row.user_id);
+    if (!friend || !row.completed_at || !(row.displayText || row.rawText)) return [];
+    const users = (likes ?? []).flatMap(like => {
+      if (!like.liker_id || like.author_id !== row.user_id || like.day_index !== row.day_index) return [];
+      const profile = Array.isArray(like.profiles) ? like.profiles[0] : like.profiles;
+      return [{ id: like.liker_id, name: profile?.nickname || profile?.name || "알 수 없음" }];
     });
-  }
-
-  if (latestRecordByFriend.size === 0) return feedByFriend;
-
-  const latestAuthorIds = Array.from(latestRecordByFriend.keys());
-  const latestDayIndices = Array.from(new Set(
-    Array.from(latestRecordByFriend.values(), (record) => record.dayIndex),
-  ));
-  const { data: likes, error: likeError } = await supabase
-    .from('one_verse_likes')
-    .select('liker_id, author_id, day_index, profiles!liker_id(name, nickname)')
-    .in('author_id', latestAuthorIds)
-    .in('day_index', latestDayIndices);
-
-  if (likeError) {
-    console.error('getFriendsFeed likes error:', likeError);
-  }
-
-  const likesByVerse = new Map<string, NonNullable<typeof likes>>();
-  for (const like of likes ?? []) {
-    if (!like.author_id) continue;
-    const key = `${like.author_id}:${like.day_index}`;
-    const recordLikes = likesByVerse.get(key) ?? [];
-    recordLikes.push(like);
-    likesByVerse.set(key, recordLikes);
-  }
-
-  for (const [friendId, record] of Array.from(latestRecordByFriend.entries())) {
-    const friend = profileById.get(friendId);
-    if (!friend) continue;
-
-    const recordLikes = likesByVerse.get(`${friendId}:${record.dayIndex}`) ?? [];
-    feedByFriend[friendId] = [{
-      user_id: friendId,
-      name: friend.name,
-      avatar_url: friend.avatar_url,
-      nickname: friend.nickname,
-      day_index: record.dayIndex,
-      read_date: record.readDate,
-      completed_at: record.completedAt,
-      one_verse: record.oneVerse,
-      like_count: recordLikes.length,
-      is_liked_by_me: recordLikes.some((like) => like.liker_id === currentUserId),
-      liked_by_users: recordLikes.flatMap((like) => {
-        if (!like.liker_id) return [];
-        const profile = Array.isArray(like.profiles) ? like.profiles[0] : like.profiles;
-        return [{
-          id: like.liker_id,
-          name: profile?.nickname || profile?.name || '알 수 없음',
-        }];
-      }),
+    return [{
+      name: friend.name, nickname: friend.nickname, avatar_url: friend.avatar_url,
+      user_id: row.user_id, day_index: row.day_index, read_date: row.read_date, completed_at: row.completed_at,
+      one_verse: { reference: row.reference ?? "", displayText: row.displayText ?? "", rawText: row.rawText ?? "" },
+      like_count: users.length, liked_by_users: users, is_liked_by_me: users.some(user => user.id === viewerId),
     }];
-  }
+  });
+  return { items, next };
+}
 
-  return feedByFriend;
+// The compact list also includes friends who have no posts on the loaded pages.
+export async function getFriendReferences(ids: string[]) {
+  const refs: Record<string, string> = {};
+  let missing = ids;
+  while (missing.length) {
+    const { data, error } = await supabase.from("reading_records")
+      .select("user_id,reference:one_verse->>reference,day_index")
+      .in("user_id", missing)
+      .not("one_verse", "is", null)
+      .not("completed_at", "is", null)
+      .order("completed_at", { ascending: false })
+      .order("day_index", { ascending: false })
+      .limit(365);
+    if (error || !data) throw error ?? new Error("References unavailable");
+    for (const row of data) refs[row.user_id] ??= row.reference || `Day ${row.day_index}`;
+    if (data.length < 365) break;
+    missing = missing.filter(id => !refs[id]);
+  }
+  return refs;
 }
 
 // 3. 친구 정보 단건 조회

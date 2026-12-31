@@ -1,16 +1,17 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { HandHeart } from 'lucide-react';
+import { HandHeart, HeartHandshake } from 'lucide-react';
 import { FriendFeedItem } from '@/lib/social';
 
 interface LikeButtonProps {
-  item: FriendFeedItem;
+  item: Pick<FriendFeedItem, "is_liked_by_me" | "like_count" | "liked_by_users">;
+  feed?: boolean;
   onLike: () => void | Promise<void>;
   disabled?: boolean;
   viewerId?: string;
 }
 
-export default function LikeButton({ item, onLike, disabled = false, viewerId }: LikeButtonProps) {
+export default function LikeButton({ item, onLike, disabled = false, viewerId, feed = false }: LikeButtonProps) {
   const [showTooltip, setShowTooltip] = useState(false);
   const pressTimer = useRef<NodeJS.Timeout | null>(null);
   const hideTimer = useRef<NodeJS.Timeout | null>(null);
@@ -27,7 +28,7 @@ export default function LikeButton({ item, onLike, disabled = false, viewerId }:
         const rect = buttonRef.current.getBoundingClientRect();
         setTooltipPos({
           top: window.scrollY + rect.top - 8,
-          left: window.scrollX + rect.right
+          left: window.scrollX + Math.min(window.innerWidth - 8, Math.max(200, rect.right))
         });
       }
     };
@@ -35,11 +36,18 @@ export default function LikeButton({ item, onLike, disabled = false, viewerId }:
     updatePos();
     if (showTooltip) {
       window.addEventListener('resize', updatePos, { passive: true });
+      window.addEventListener('scroll', updatePos, true);
     }
     return () => {
       window.removeEventListener('resize', updatePos);
+      window.removeEventListener('scroll', updatePos, true);
     };
   }, [showTooltip]);
+
+  useEffect(() => () => {
+    if (pressTimer.current) clearTimeout(pressTimer.current);
+    if (hideTimer.current) clearTimeout(hideTimer.current);
+  }, []);
 
   const handleMouseEnter = () => {
     if (!('ontouchstart' in window)) {
@@ -117,7 +125,7 @@ export default function LikeButton({ item, onLike, disabled = false, viewerId }:
 
   return (
     <>
-      <div data-v2-like-button className="inline-flex shrink-0 items-center">
+      <div data-v2-like-button={feed ? undefined : true} className={`inline-flex shrink-0 items-center ${feed && item.is_liked_by_me ? "text-emerald-700 dark:text-emerald-300" : ""}`}>
       <button 
         ref={buttonRef}
         aria-label={item.is_liked_by_me ? `아멘 취소, 현재 ${item.like_count}명` : `아멘 보내기, 현재 ${item.like_count}명`}
@@ -130,21 +138,21 @@ export default function LikeButton({ item, onLike, disabled = false, viewerId }:
         onTouchMove={handleTouchMove}
         onContextMenu={handleContextMenu}
         disabled={disabled}
-        className={`flex items-center justify-center px-2 py-1.5 rounded-l-full transition-colors select-none ${
+        className={feed ? "flex min-h-11 items-center gap-1.5 font-semibold" : `flex items-center justify-center px-2 py-1.5 rounded-l-full transition-colors select-none ${
           item.is_liked_by_me 
             ? "bg-red-50 dark:bg-red-950/30 text-red-500" 
             : "bg-stone-100 dark:bg-stone-800 text-stone-500 hover:bg-stone-200 dark:hover:bg-stone-700"
         }`}
         style={{ WebkitTouchCallout: 'none', WebkitUserSelect: 'none', userSelect: 'none' }}
       >
-        <HandHeart size={16} fill={item.is_liked_by_me ? "currentColor" : "none"} />
+        {feed ? <><HeartHandshake aria-hidden size={18} />아멘</> : <HandHeart size={16} fill={item.is_liked_by_me ? "currentColor" : "none"} />}
       </button>
       <button
         ref={listButtonRef}
         type="button"
         aria-label={`아멘 한 사람 ${item.like_count}명 보기`}
         onClick={(event) => { event.stopPropagation(); setShowTooltip((current) => !current); }}
-        className={`min-w-7 rounded-r-full px-1.5 py-1.5 text-xs font-bold transition-colors ${item.is_liked_by_me ? "bg-red-50 text-red-500 dark:bg-red-950/30" : "bg-stone-100 text-stone-500 hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-400 dark:hover:bg-stone-700"}`}
+        className={feed ? "min-h-11 min-w-11 pl-2 text-left tabular-nums" : `min-w-7 rounded-r-full px-1.5 py-1.5 text-xs font-bold transition-colors ${item.is_liked_by_me ? "bg-red-50 text-red-500 dark:bg-red-950/30" : "bg-stone-100 text-stone-500 hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-400 dark:hover:bg-stone-700"}`}
       >{item.like_count}</button>
       </div>
 
