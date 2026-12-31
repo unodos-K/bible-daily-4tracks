@@ -184,18 +184,18 @@ export default function SettingsPage() {
             </div>
           </div>
 
-          {/* 마음 새김 음악 자동 재생 설정 카드 */}
+          {/* 마음새김 음악 자동 재생 설정 카드 */}
           <div data-v2-settings-card className="bg-surface rounded-2xl md:rounded-3xl p-5 md:p-6 shadow-sm border border-line flex items-center justify-between">
             <div className="flex flex-col gap-1">
-              <span className="text-sm font-bold text-ink">마음 새김 시 음악 자동 재생</span>
-              <span className="text-xs text-muted">말씀 암송 훈련 시작 시 배경음악을 켭니다</span>
+              <span className="text-sm font-bold text-ink">마음새김 배경음악</span>
+              <span className="text-xs text-muted">연습할 때 화면 테마에 맞는 음악이 나와요. 음량은 마음새김에서 조절할 수 있어요.</span>
             </div>
             <button
               onClick={() => setAutoPlayBgm(!autoPlayBgm)}
               className={`w-12 h-6 rounded-full flex items-center transition-colors p-1 shrink-0 ${
                 autoPlayBgm ? "bg-action" : "bg-muted"
               }`}
-              aria-label="음악 자동 재생 토글"
+              role="switch" aria-checked={autoPlayBgm} aria-label="마음새김 배경음악 자동 재생"
             >
               <div className={`w-4 h-4 rounded-full bg-on-action transition-transform ${autoPlayBgm ? "translate-x-6" : "translate-x-0"}`} />
             </button>

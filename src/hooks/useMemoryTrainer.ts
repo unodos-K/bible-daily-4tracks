@@ -14,7 +14,8 @@ export interface TrainerStep {
 
 export type TrainerResult = 'none' | 'success' | 'saving' | 'save-error' | 'changed' | 'auth-error';
 
-export function useMemoryTrainer({ oneVerse, draftKey, save, onSaved }: {
+export function useMemoryTrainer({ oneVerse, draftKey, save, onSaved, musicOpen }: {
+  musicOpen: boolean;
   draftKey: string;
   oneVerse: OneVerse;
   save: (method: MemoryMethod) => Promise<OneVerse>;
@@ -248,7 +249,7 @@ export function useMemoryTrainer({ oneVerse, draftKey, save, onSaved }: {
   }, []);
 
   useEffect(() => {
-    if (stepState !== 'training' || isTrainingFinished || !isPlaying) return;
+    if (musicOpen || stepState !== 'training' || isTrainingFinished || !isPlaying) return;
 
     let lastTime = Date.now();
     const timer = setInterval(() => {
@@ -260,7 +261,7 @@ export function useMemoryTrainer({ oneVerse, draftKey, save, onSaved }: {
     }, 20); 
 
     return () => clearInterval(timer);
-  }, [stepState, isTrainingFinished, isPlaying, intervalSeconds]);
+  }, [stepState, isTrainingFinished, isPlaying, intervalSeconds, musicOpen]);
 
   useEffect(() => {
     if (elapsed >= intervalSeconds * 1000 && stepState === 'training') {

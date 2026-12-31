@@ -20,6 +20,7 @@ interface SettingsContextType {
   fontSize: number;
   setFontSize: (size: number) => void;
   autoPlayBgm: boolean;
+  bgmSaveError: boolean;
   setAutoPlayBgm: (auto: boolean) => void;
   shareOptions: ShareOptions;
   setShareOptions: (options: ShareOptions) => void;
@@ -30,7 +31,8 @@ const SettingsContext = createContext<SettingsContextType | undefined>(undefined
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const [theme, setTheme] = useState<ThemeMode>("system");
   const [fontSize, setFontSize] = useState<number>(18); // 기본값 18px
-  const [autoPlayBgm, setAutoPlayBgm] = useState<boolean>(true);
+  const [bgmSaveError, setBgmSaveError] = useState(false);
+  const [autoPlayBgm, setAutoPlayBgm] = useState<boolean>(false);
   const [shareOptions, setShareOptions] = useState<ShareOptions>([
     { id: 'verse', label: '말씀', checked: true },
     { id: 'meditation', label: '묵상', checked: true },
@@ -84,10 +86,19 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (isMounted) {
       localStorage.setItem("bible_viewer_font_size", fontSize.toString());
-      localStorage.setItem("bible_app_autoplay_bgm", autoPlayBgm.toString());
       localStorage.setItem("bible_app_share_options", JSON.stringify(shareOptions));
     }
-  }, [fontSize, autoPlayBgm, shareOptions, isMounted]);
+  }, [fontSize, shareOptions, isMounted]);
+
+  useEffect(() => {
+    if (!isMounted) return;
+    try {
+      localStorage.setItem("bible_app_autoplay_bgm", autoPlayBgm.toString());
+      setBgmSaveError(false);
+    } catch {
+      setBgmSaveError(true);
+    }
+  }, [autoPlayBgm, isMounted]);
 
   // 테마 변경 로직
   useEffect(() => {
@@ -125,7 +136,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     <SettingsContext.Provider value={{ 
       theme, setTheme, 
       fontSize, setFontSize, 
-      autoPlayBgm, setAutoPlayBgm, 
+      autoPlayBgm, setAutoPlayBgm, bgmSaveError,
       shareOptions, setShareOptions 
     }}>
       {children}

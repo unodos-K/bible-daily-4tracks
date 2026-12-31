@@ -28,11 +28,16 @@ const supabase = {
     return { abortSignal: () => new Promise(resolve => requests.push({ args, resolve })) };
   },
 };
+let version = 'classic';
 const mocks = {
+  '@/contexts/UIVersionContext': { useUIVersion: () => ({ version }) },
   'canvas-confetti': () => effects++,
   'src/lib/supabase.ts': { supabase },
   '@/lib/chunkedBibleText': { loadChunkedBibleText: async () => ({}) },
-  '@/contexts/SettingsContext': { useSettings: () => ({ autoPlayBgm: false }) },
+  '@/contexts/SettingsContext': { useSettings() {
+    const [autoPlayBgm, setAutoPlayBgm] = React.useState(false);
+    return { autoPlayBgm, setAutoPlayBgm };
+  } },
 };
 function load(id, parent = 'src') {
   if (mocks[id]) return mocks[id];
@@ -250,7 +255,7 @@ async function run() {
   await keyDown('Tab', { shiftKey: true });
   assert.equal(document.activeElement, button('바로 도전하기'));
   await keyDown('Tab');
-  assert.equal(document.activeElement.getAttribute('aria-label'), '배경 음악 켜기 또는 끄기');
+  assert.equal(document.activeElement.getAttribute('aria-label'), '배경음악 설정 · 무음');
   const beforeClose = closed;
   await keyDown('Escape', { isComposing: true });
   assert.equal(closed, beforeClose);
@@ -370,7 +375,95 @@ async function run() {
   assert.equal(document.querySelector('textarea').value, '안전');
   storageProto.setItem = original;
   console.log('PASS resume, pause, focus, IME, permissions, assistance, account/selection scope, expiry, sign-out and quota.');
+  // Exercise the real audio hook and modal without a network, microphone or speaker.
+  const { readPreferences } = load('@/lib/trainerMusic');
+  assert.deepEqual(readPreferences(), { volume:20, writing:false });
+  const prefKey = 'oneverse:trainer-audio:v1';
+  store.setItem(prefKey, JSON.stringify({ id:'rain', volume:0, writing:true }));
+  assert.deepEqual(readPreferences(), { volume:0, writing:true });
+  store.setItem(prefKey, JSON.stringify({ id:'rain', volume:27, writing:false }));
+  let audio, blocked = false, starts = 0;
+  global.Audio = class {
+    constructor() { audio = this; this.paused = true; this.volume = 1; }
+    play() {
+      starts++;
+      if (blocked) return Promise.reject(new Error('NotAllowedError'));
+      this.paused = false;
+      return Promise.resolve();
+    }
+    pause() { this.paused = true; }
+    removeAttribute() {}
+    load() {}
+  };
+  const named = label => act(async () => document.querySelector('[aria-label="' + label + '"]').click());
+  await reopen({...verse, selectionId:'music'});
+  assert.equal(audio, undefined);
+  await named('배경음악 설정 · 무음');
+  const toggleMusic = () => act(async () => document.querySelector('[role=switch]').click());
+  assert.match(document.body.textContent, /고요한 숲.*숲길을 따라/);
+  assert.doesNotMatch(document.body.textContent, /빗소리|시안|미리 듣기/);
+  await toggleMusic();
+  await act(async()=>document.querySelector('input[type=checkbox]').click());
+  await keyDown('Escape');
+  assert.equal(document.activeElement.getAttribute('aria-label'), '배경음악 설정 · 대기 중');
+  assert.deepEqual(readPreferences(), { volume:27, writing:true });
+  assert.equal(audio, undefined, 'no streaming on intro');
+  await click('직접넘기기');
+  await click('연습 시작하기');
+  assert.equal(audio.src, '/audio/trail.mp3');
+  assert.ok(audio.loop && !audio.paused);
+  document.documentElement.classList.toggle('dark');
+  await render({...verse, selectionId:'music'});
+  assert.equal(starts, 1, 'appearance must not restart music');
+  version = 'new';
+  await render({...verse, selectionId:'music'});
+  assert.equal(audio.src, '/audio/trail.mp3', 'keep the same track until next session');
+  await named('배경음악 설정 · 재생 중');
+  await toggleMusic();
+  await act(async()=>new Promise(resolve=>setTimeout(resolve, 380)));
+  assert.ok(audio.paused);
+  assert.equal(starts, 1);
+  version = 'classic';
+  await reopen({...verse, selectionId:'music'});
+  // A fresh provider restores the persisted theme just after initial render.
+  version = 'new';
+  await render({...verse, selectionId:'music'});
+  await named('배경음악 설정 · 무음');
+  assert.match(document.body.textContent, /따스한 서재.*은혜의 단비/);
+  assert.equal(document.querySelector('input[type=range]').value, '27');
+  assert.ok(document.querySelector('input[type=checkbox]').checked);
+  await toggleMusic();
+  await keyDown('Escape');
+  await click('이어서 연습하기');
+  assert.equal(audio.src, '/audio/study.mp3');
+  assert.equal(audio.paused, false);
+  await act(async()=>window.dispatchEvent(new window.Event('pagehide')));
+  assert.equal(audio.paused, true);
+  blocked = true;
+  await click('배경음악 이어 듣기');
+  assert.equal(audio.paused, true);
+  blocked = false;
+  await click('음악을 재생하지 못했어요 · 다시 시도');
+  assert.equal(audio.paused, false);
+  await click('자동 진행');
+  await click('일시정지');
+  await act(async()=>new Promise(resolve=>setTimeout(resolve, 380)));
+  assert.equal(audio.paused, true);
+  await click('이어하기');
+  assert.equal(audio.paused, false);
+  await click('도전');
+  await click('쓰기 도전');
+  assert.equal(audio.paused, false);
+  window.SpeechRecognition = class {
+    start() { assert.equal(audio.paused, true); }
+    abort() {}
+  };
+  await click('음성 도전');
+  assert.ok(button('녹음 중지'));
+  assert.ok(document.querySelector('[aria-haspopup=dialog]').disabled);
   await act(async()=>root.unmount());
+  assert.ok(audio.paused);
+  console.log('PASS theme music, mute, volume, manual and timed training, pause, interruptions, retry, writing and voice isolation.');
   console.log('PASS trainer grading, pending, retry without regrading, stale selection, duplicate taps, delayed voice results, server acknowledgement, no animation dependency.');
 }
 run().catch(error=>{console.error(error);process.exitCode=1;});

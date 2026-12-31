@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { TrainerResult, TrainerStep } from "./useMemoryTrainer";
 
-const focusable = "button:enabled, textarea:enabled, select:enabled, [tabindex='0']";
+const focusable = "button:enabled, input:enabled, textarea:enabled, select:enabled, [tabindex='0']";
 
 export function useTrainerDialog(result: TrainerResult, onClose: () => void) {
   const dialog = useRef<HTMLDivElement>(null);
@@ -68,7 +68,8 @@ export function useTrainerDialog(result: TrainerResult, onClose: () => void) {
       }
       if (event.key !== "Tab") return;
       const root = dialog.current!;
-      const available = Array.from(root.querySelectorAll<HTMLElement>(focusable))
+      const scope = root.querySelector('[role="dialog"]') ?? root;
+      const available = Array.from(scope.querySelectorAll<HTMLElement>(focusable))
         .filter(el => !el.closest("[inert]"));
       const index = available.findIndex(el => el === document.activeElement);
       if (index < 0 || (event.shiftKey ? index === 0 : index === available.length - 1)) {
