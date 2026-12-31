@@ -1,10 +1,10 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { HandHeart, HeartHandshake } from 'lucide-react';
-import { FriendFeedItem } from '@/lib/social';
+import type { FriendFeedItem, FriendPost } from '@/lib/social';
 
 interface LikeButtonProps {
-  item: Pick<FriendFeedItem, "is_liked_by_me" | "like_count" | "liked_by_users">;
+  item: FriendFeedItem | FriendPost;
   feed?: boolean;
   onLike: () => void | Promise<void>;
   disabled?: boolean;

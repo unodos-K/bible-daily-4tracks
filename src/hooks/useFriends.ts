@@ -80,9 +80,10 @@ export function useFriends(authUser: AuthUser) {
   }, [userId]);
 
   useEffect(() => {
+    const requestVersion = generation;
     void loadData();
     return () => {
-      ++generation.current;
+      requestVersion.current++;
     };
   }, [loadData]);
 
