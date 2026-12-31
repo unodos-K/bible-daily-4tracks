@@ -42,7 +42,7 @@ export default function MemoryTrainerProgress({
             key={phaseNum}
             onClick={() => jumpToPhase(phaseNum)}
             className={`min-w-0 px-1 py-2 rounded-lg text-[10px] sm:text-xs font-bold whitespace-nowrap transition-colors ${
-              currentStep.phase === phaseNum
+              !isTrainingFinished && currentStep.phase === phaseNum
                 ? "bg-action text-on-action shadow-sm"
                 : "bg-soft text-muted hover:bg-line"
             }`}
@@ -53,6 +53,8 @@ export default function MemoryTrainerProgress({
         <button
           type="button"
           onClick={handleDirectChallenge}
+          disabled={isTrainingFinished}
+          aria-current={isTrainingFinished ? "step" : undefined}
           data-v2-memory-challenge-step
           className="min-w-0 px-1 py-2 rounded-lg text-[10px] sm:text-xs font-bold whitespace-nowrap transition-colors bg-action hover:brightness-95 text-on-action shadow-sm"
         >

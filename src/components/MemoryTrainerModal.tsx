@@ -43,6 +43,12 @@ export default function MemoryTrainerModal({ oneVerse: selected, userId, dayInde
     };
   }, []);
 
+  const bodyRef = useRef<HTMLElement>(null);
+  const { stepState, isTrainingFinished, practice, practiceDone } = trainerState;
+  useEffect(() => {
+    if (bodyRef.current) bodyRef.current.scrollTop = 0;
+  }, [stepState, isTrainingFinished, practice, practiceDone]);
+
   const { autoPlayBgm } = useSettings();
   const [isBgmEnabled, setIsBgmEnabled] = useState(autoPlayBgm);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -103,7 +109,7 @@ export default function MemoryTrainerModal({ oneVerse: selected, userId, dayInde
           </div>
         </header>
 
-        <main data-v2-memory-body className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain touch-pan-y px-5 py-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:px-6 md:py-6">
+        <main ref={bodyRef} data-v2-memory-body className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain touch-pan-y px-5 py-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:px-6 md:py-6">
           {trainerState.stepState === 'intro' ? (
             <MemoryTrainerIntro
               oneVerse={oneVerse}
@@ -121,7 +127,7 @@ export default function MemoryTrainerModal({ oneVerse: selected, userId, dayInde
             />
           ) : (
             <div className="flex flex-col gap-0 animate-in fade-in zoom-in-95">
-              <MemoryTrainerProgress
+              {!practiceDone && <MemoryTrainerProgress
                 currentStep={trainerState.currentStep}
                 jumpToPhase={trainerState.jumpToPhase}
                 isTrainingFinished={trainerState.isTrainingFinished}
@@ -135,25 +141,9 @@ export default function MemoryTrainerModal({ oneVerse: selected, userId, dayInde
                 handleDirectChallenge={trainerState.handleDirectChallenge}
                 showAnswer={trainerState.showAnswer}
                 setShowAnswer={trainerState.setShowAnswer}
-              />
+              />}
 
-              <MemoryTrainerContent
-                oneVerse={oneVerse}
-                chunks={trainerState.chunks}
-                isListening={trainerState.isListening}
-                handleStopListening={trainerState.handleStopListening}
-                showAnswer={trainerState.showAnswer}
-                isTrainingFinished={trainerState.isTrainingFinished}
-                currentStep={trainerState.currentStep}
-                testResult={trainerState.testResult}
-                handleStartListening={trainerState.handleStartListening}
-                challengeMethod={trainerState.challengeMethod}
-                writingAnswer={trainerState.writingAnswer}
-                setWritingAnswer={trainerState.setWritingAnswer}
-                writingError={trainerState.writingError}
-                handleStartWritingChallenge={trainerState.handleStartWritingChallenge}
-                handleCheckWritingAnswer={trainerState.handleCheckWritingAnswer}
-              />
+              <MemoryTrainerContent trainer={trainerState} oneVerse={oneVerse} onClose={onClose} />
             </div>
           )}
 
@@ -172,11 +162,8 @@ export default function MemoryTrainerModal({ oneVerse: selected, userId, dayInde
 
       <MemoryTrainerResultModals
         testResult={trainerState.testResult}
-        speechResult={trainerState.speechResult}
         handleComplete={onClose}
         retrySave={trainerState.retrySave}
-        handleStartListening={trainerState.handleStartListening}
-        handleRestart={trainerState.handleRestart}
       />
     </div>
   );

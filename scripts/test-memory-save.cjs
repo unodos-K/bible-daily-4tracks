@@ -136,6 +136,74 @@ async function run() {
   assert.equal(saved.length,2);
   assert.equal(updates,2);
   assert.match(result(),/완료/);
+  const psalm=require('../src/data/chunked_text.json')['시편'][46][2];
+  const whole=psalm.replace(/\s*\/\s*/g,' '), last=psalm.split('/').at(-1).trim();
+  const reversed=whole.replace('두려워하지 않는다','두려워한다');
+  async function fresh() {
+    attempt++;
+    await render({...verse,rawText:psalm,displayText:whole,chunks:psalm.split('/')});
+    await click('바로 도전하기');
+  }
+  async function write(text) {
+    await act(async()=>{
+      const area=document.querySelector('textarea');
+      Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype,'value').set.call(area,text);
+      area.dispatchEvent(new window.Event('input',{bubbles:true}));
+    });
+    await click('채점하기');
+  }
+  async function say(transcript) {
+    await click('음성 도전');
+    await act(async()=>mic.onresult({results:[[{transcript}]]}));
+  }
+  await fresh();
+  const initial=requests.length;
+  await say(reversed);
+  assert.match(document.body.textContent,/6번째/);
+  await click('한 마디 더 연습하기');
+  assert.ok(document.body.textContent.includes(last), "show only the requested practice phrase");
+  await say(last);
+  assert.equal(requests.length,initial,'partial success is practice only');
+  await click('전체 암송 도전하기');
+  assert.ok(!document.body.textContent.includes(last), 'hide the target on a fresh challenge');
+  await click('쓰기 도전');
+  assert.equal(document.querySelector('textarea').value,'');
+  await write(whole.replace(/[ .,]/g,''));
+  assert.equal(requests.length,initial+1);
+  await reply({data});
+  await fresh();
+  await click('쓰기 도전');
+  await write(reversed);
+  assert.equal(document.querySelector('textarea').value,reversed);
+  await click('채점하기');
+  await click('첫 글자 힌트 보기');
+  await write(whole);
+  assert.equal(requests.length,initial+1,'hint does not award completion');
+  await click('오늘은 여기까지');
+  await fresh();
+  await click('정답 확인');
+  await click('쓰기 도전');
+  await click('정답 가리기');
+  await write(whole);
+  assert.equal(requests.length,initial+1,'hiding a revealed answer cannot bypass practice');
+  await click('전체 암송 도전하기');
+  assert.ok(!document.body.textContent.includes(last), 'hide the target on a fresh challenge');
+  await say(whole);
+  assert.equal(requests.length,initial+2);
+  await reply({data:{...data,memorizedMethods:['voice']}});
+  await fresh();
+  await click('쓰기 도전');
+  await write(reversed);
+  await click('한 마디 더 연습하기');
+  await click('쓰기 도전');
+  await write(last);
+  assert.equal(requests.length,initial+2);
+  await click('전체 암송 도전하기');
+  assert.ok(!document.body.textContent.includes(last), 'hide the target on a fresh challenge');
+  await say(whole);
+  assert.equal(requests.length,initial+3);
+  await reply({data:{...data,memorizedMethods:['voice']}});
+  console.log('PASS full recall after voice/writing drills, assisted answers, fresh attempt and no partial saves.');
   await act(async()=>root.unmount());
   console.log('PASS trainer grading, pending, retry without regrading, stale selection, duplicate taps, delayed voice results, server acknowledgement, no animation dependency.');
 }

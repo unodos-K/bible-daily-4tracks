@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import confetti from 'canvas-confetti';
-import { calculateSimilarity, normalizeMemoryAnswer } from '@/lib/utils';
+import { gradeMemoryAnswer, normalizeMemoryAnswer, type MemoryGrade } from '@/lib/utils';
 import type { MemoryMethod, OneVerse } from '@/lib/storage';
 import { loadChunkedBibleText } from '@/lib/chunkedBibleText';
 
@@ -10,7 +10,7 @@ export interface TrainerStep {
   hiddenIndices: number[];
 }
 
-export type TrainerResult = 'none' | 'success' | 'fail' | 'saving' | 'save-error' | 'changed' | 'auth-error';
+export type TrainerResult = 'none' | 'success' | 'saving' | 'save-error' | 'changed' | 'auth-error';
 
 export function useMemoryTrainer({ oneVerse, save, onSaved }: {
   oneVerse: OneVerse;
@@ -50,10 +50,12 @@ export function useMemoryTrainer({ oneVerse, save, onSaved }: {
   const textToUse = freshRawText || oneVerse.rawText || oneVerse.displayText || "";
   const displayString = textToUse.replace(/\s*\/\s*/g, ' ').trim();
 
-  const chunks = textToUse.includes('/')
+  const pieces = textToUse.includes('/')
     ? textToUse.split(/\s*\/\s*/).map(c => c.replace(/\//g, '').trim()).filter(Boolean)
     : (oneVerse.chunks && oneVerse.chunks.length > 0 ? oneVerse.chunks : textToUse.split(' ').filter(Boolean));
 
+  // A stale offline chunk list must never become an alternative answer key.
+  const chunks = pieces.join(' ').trim() === displayString ? pieces : [displayString];
   const K = chunks.length;
 
   const [stepState, setStepState] = useState<'intro' | 'training'>('intro');
@@ -68,10 +70,17 @@ export function useMemoryTrainer({ oneVerse, save, onSaved }: {
   const [isListening, setIsListening] = useState(false);
   const [testResult, setTestResult] = useState<TrainerResult>('none');
   const [speechResult, setSpeechResult] = useState('');
-  const [showAnswer, setShowAnswer] = useState(false);
+  const [showAnswer, setRevealed] = useState(false);
   const [challengeMethod, setChallengeMethod] = useState<'voice' | 'writing' | null>(null);
   const [writingAnswer, setWritingAnswer] = useState('');
-  const [writingError, setWritingError] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<MemoryGrade | null>(null);
+  const [misses, setMisses] = useState(0);
+  const [practice, setPractice] = useState<number[]>([]);
+  const [hintVisible, setHintVisible] = useState(false);
+  const [assisted, setAssisted] = useState(false);
+  const [practiceDone, setPracticeDone] = useState(false);
+  const [voiceError, setVoiceError] = useState('');
+  const target = practice.length ? practice.map(index => chunks[index]) : chunks;
   
   const [ttsVoices, setTtsVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [selectedVoiceIndex, setSelectedVoiceIndex] = useState<number>(0);
@@ -88,6 +97,7 @@ export function useMemoryTrainer({ oneVerse, save, onSaved }: {
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
 
   useEffect(() => {
+    if (!window.speechSynthesis) return;
     const loadVoices = () => {
       const allVoices = window.speechSynthesis.getVoices();
       const koVoices = allVoices.filter(v => v.lang.includes('ko'));
@@ -98,13 +108,14 @@ export function useMemoryTrainer({ oneVerse, save, onSaved }: {
     window.speechSynthesis.onvoiceschanged = loadVoices;
 
     return () => {
-      window.speechSynthesis.cancel();
+      window.speechSynthesis.onvoiceschanged = null;
+      window.speechSynthesis?.cancel();
     };
   }, []);
 
   const toggleTTS = () => {
     if (isPlayingTTS) {
-      window.speechSynthesis.cancel();
+      window.speechSynthesis?.cancel();
       setIsPlayingTTS(false);
     } else {
       if (ttsVoices.length > 0) {
@@ -233,61 +244,109 @@ export function useMemoryTrainer({ oneVerse, save, onSaved }: {
     triggerConfetti();
   }
 
-  const handleStartListening = () => {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) {
-      alert("현재 브라우저에서는 음성 인식을 지원하지 않습니다. '쓰기 도전'을 이용해 주세요.");
+  function resetChallenge(indices: number[] = []) {
+    cancelRecognition();
+    setIsListening(false);
+    setPractice(indices);
+    setPracticeDone(false);
+    setFeedback(null);
+    setMisses(0);
+    setHintVisible(false);
+    setAssisted(false);
+    setRevealed(indices.length > 0);
+    setVoiceError('');
+    setSpeechResult('');
+    setWritingAnswer('');
+    setChallengeMethod(null);
+  }
+
+  function setShowAnswer(show: boolean) {
+    cancelRecognition();
+    setIsListening(false);
+    setRevealed(show);
+    // Hiding a revealed answer does not retroactively make this an unaided attempt.
+    if (show) setAssisted(true);
+  }
+
+  function grade(method: MemoryMethod, answer: string) {
+    if (saving.current || practiceDone) return;
+    const result = gradeMemoryAnswer(target, answer);
+    if (!result.correct) {
+      setMisses(n => n + 1);
+      setFeedback(result);
       return;
     }
+    setFeedback(null);
+    if (practice.length || assisted || showAnswer) {
+      setPracticeDone(true);
+      setRevealed(false);
+      return;
+    }
+    void persist(method);
+  }
+
+  const handleStartListening = () => {
     if (saving.current || recognitionRef.current) return;
-    setTestResult('none');
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      setVoiceError('이 기기에서는 음성을 인식할 수 없어요. 쓰기로 도전해 주세요.');
+      setChallengeMethod('writing');
+      return;
+    }
+    setVoiceError('');
     setSpeechResult('');
+    setFeedback(null);
     setChallengeMethod('voice');
-    setWritingError(null);
     setIsListening(true);
-    const recognition = new SpeechRecognition();
-    recognition.lang = 'ko-KR';
-    recognition.continuous = false;
-    recognition.interimResults = false;
-    const rec: SpeechRecognitionInstance = recognition;
-    recognitionRef.current = rec;
-    const finish = () => {
-      if (recognitionRef.current !== rec) return false;
+    try {
+      const recognition = new SpeechRecognition();
+      recognition.lang = 'ko-KR';
+      recognition.continuous = false;
+      recognition.interimResults = false;
+      const rec: SpeechRecognitionInstance = recognition;
+      recognitionRef.current = rec;
+      const finish = () => {
+        if (recognitionRef.current !== rec) return false;
+        recognitionRef.current = null;
+        setIsListening(false);
+        return true;
+      };
+      rec.onresult = event => {
+        if (!finish()) return;
+        const transcript = event.results[0]?.[0]?.transcript ?? '';
+        if (!normalizeMemoryAnswer(transcript)) {
+          setVoiceError('목소리가 들리지 않았어요. 다시 말하거나 쓰기로 도전해 주세요.');
+          return;
+        }
+        setSpeechResult(transcript);
+        grade('voice', transcript);
+      };
+      rec.onerror = ({ error }) => {
+        if (finish()) setVoiceError(error === 'no-speech' ? '목소리가 들리지 않았어요. 다시 말해 주세요.'
+          : error === 'not-allowed' ? '마이크 권한이 필요해요. 쓰기로도 도전할 수 있어요.'
+          : '음성을 인식하지 못했어요. 다시 말하거나 쓰기로 도전해 주세요.');
+      };
+      rec.onend = () => {
+        if (finish()) setVoiceError('인식된 말씀이 없어요. 다시 말해 주세요.');
+      };
+      rec.start();
+    } catch {
       recognitionRef.current = null;
       setIsListening(false);
-      return true;
-    };
-    rec.onresult = event => {
-      if (!finish()) return;
-      const transcript = event.results[0][0].transcript;
-      setSpeechResult(transcript);
-      if (calculateSimilarity(displayString, transcript) >= 0.8) void persist('voice');
-      else setTestResult('fail');
-    };
-    rec.onerror = () => {
-      if (finish()) alert("마이크를 사용할 수 없습니다. 권한을 확인해주세요.");
-    };
-    rec.onend = finish;
-    try { rec.start(); } catch { rec.onerror({ error: 'start' }); }
+      setVoiceError('마이크를 시작할 수 없어요. 쓰기로 도전해 주세요.');
+    }
   };
 
   const handleStartWritingChallenge = () => {
-    // stop() may still produce a final transcript after the user switches to writing.
     cancelRecognition();
     setIsListening(false);
-    setTestResult('none');
+    setVoiceError('');
     setChallengeMethod('writing');
-    setWritingError(null);
+    setFeedback(null);
   };
 
   const handleCheckWritingAnswer = () => {
-    if (normalizeMemoryAnswer(writingAnswer) === normalizeMemoryAnswer(displayString)) {
-      setWritingError(null);
-      void persist('writing');
-      return;
-    }
-
-    setWritingError('원문과 다른 부분이 있어요. 입력 내용을 고쳐 다시 채점해 주세요.');
+    if (normalizeMemoryAnswer(writingAnswer)) grade('writing', writingAnswer);
   };
 
   const handleStopListening = () => {
@@ -298,7 +357,7 @@ export function useMemoryTrainer({ oneVerse, save, onSaved }: {
   };
 
   const handleStartTraining = () => {
-    window.speechSynthesis.cancel();
+    window.speechSynthesis?.cancel();
     setIsPlayingTTS(false);
     setStepIndex(0);
     setElapsed(0);
@@ -307,38 +366,28 @@ export function useMemoryTrainer({ oneVerse, save, onSaved }: {
   };
 
   const handleDirectChallenge = () => {
-    cancelRecognition();
-    setIsListening(false);
-    window.speechSynthesis.cancel();
+    resetChallenge();
+    window.speechSynthesis?.cancel();
     setIsPlayingTTS(false);
     setStepState('training');
     setStepIndex(steps.length - 1);
     setElapsed(intervalSeconds * 1000);
     setIsPlaying(false);
-    setChallengeMethod(null);
-    setWritingError(null);
   };
 
   const handleRestart = () => {
-    window.speechSynthesis.cancel();
+    resetChallenge();
+    window.speechSynthesis?.cancel();
     setIsPlayingTTS(false);
     setStepState('intro');
     setStepIndex(0);
     setElapsed(0);
     setIsPlaying(true);
-    cancelRecognition();
-    setIsListening(false);
     setTestResult('none');
-    setSpeechResult('');
-    setShowAnswer(false);
-    setChallengeMethod(null);
-    setWritingAnswer('');
-    setWritingError(null);
   };
 
   const jumpToPhase = (targetPhase: number) => {
-    cancelRecognition();
-    setIsListening(false);
+    resetChallenge();
     const index = steps.findIndex(s => s.phase === targetPhase);
     if (index !== -1) {
       setStepIndex(index);
@@ -394,8 +443,22 @@ export function useMemoryTrainer({ oneVerse, save, onSaved }: {
     speechResult,
     challengeMethod,
     writingAnswer,
-    setWritingAnswer,
-    writingError,
+    editAnswer: (value: string) => {
+      setWritingAnswer(value);
+      setFeedback(null);
+    },
+    target,
+    feedback,
+    misses,
+    practice,
+    practiceDone,
+    assisted,
+    voiceError,
+    startPractice: () => {
+      if (feedback?.canPractice && !practice.length) resetChallenge(feedback.different);
+    },
+    hintVisible,
+    showHint: () => { setHintVisible(true); setAssisted(true); },
     showAnswer,
     setShowAnswer,
     ttsVoices,
