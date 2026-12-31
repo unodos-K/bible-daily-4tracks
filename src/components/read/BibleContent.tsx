@@ -1,7 +1,6 @@
 import React from "react";
 import { usePathname } from "next/navigation";
-import { BookMarked, BookOpen, CheckCircle2, Lightbulb, Music2, type LucideIcon } from "lucide-react";
-import { TRACK_INFO } from "@/lib/bible";
+import ReaderQuickNavigation from "./ReaderQuickNavigation";
 import type { OneVerse, ReadRecordsMap, ShareableOneVerseRecord } from "@/lib/storage";
 import { useActiveReaderTrack } from "./useActiveReaderTrack";
 import { useReadingProgress } from "@/hooks/useReadingProgress";
@@ -11,7 +10,6 @@ import type { ReadingData, TrackData } from "./types";
 
 export type { ReadingData } from "./types";
 
-const TRACK_ICONS: Record<string, LucideIcon> = { 구약: BookOpen, 신약: BookMarked, 시편: Music2, 잠언: Lightbulb };
 const TRACK_ID_MAP: Record<string, string> = { 구약: "track-ot", 신약: "track-nt", 시편: "track-psalms", 잠언: "track-proverbs" };
 
 interface BibleContentProps {
@@ -42,20 +40,25 @@ export default function BibleContent({ readingData, fontSize, selectedVerse, con
   const scrollContainerRef = useReadingProgress({ userId, dayIndex, tracks: tracks.map((track) => track.track.type), isReady: tracks.length > 0, isActive: pathname === "/read" });
   const { activeTrackType, stickyHeaderRef, trackRefs } = useActiveReaderTrack(tracks);
   const activeTrack = tracks.find((track) => track.track.type === activeTrackType) ?? tracks[0];
-  const activeTrackInfo = activeTrack && TRACK_INFO[activeTrack.track.type as keyof typeof TRACK_INFO];
-  const ActiveTrackIcon = activeTrack ? TRACK_ICONS[activeTrack.track.type] ?? BookOpen : BookOpen;
 
   return (
     <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
-      {activeTrack && activeTrackInfo && (
-        <div ref={stickyHeaderRef} data-reader-sticky-header className="shrink-0 relative z-20 py-2 px-4 text-sm font-semibold bg-stone-100/90 dark:bg-stone-900 border-b border-stone-200 dark:border-stone-800 transition-colors">
-          <h2 className="flex items-center gap-2" style={{ color: activeTrackInfo.accentColor }}><ActiveTrackIcon size={18} strokeWidth={2} />{activeTrackInfo.title.split(" ")[0]} <span className="text-stone-500 font-normal mx-0.5">·</span> <span className="text-stone-700 dark:text-stone-300">{activeTrack.track.range}</span></h2>
+      {activeTrack && (
+        <div ref={stickyHeaderRef} data-reader-sticky-header className="relative z-20 flex shrink-0 items-center border-b border-stone-200 bg-stone-100 pl-3 pr-2 dark:border-stone-800 dark:bg-stone-900 min-[360px]:pl-4">
+          <ReaderQuickNavigation
+            readingData={readingData}
+            activeTrack={activeTrack}
+            scrollContainerRef={scrollContainerRef}
+            trackRefs={trackRefs}
+            hasOneVerse={!!confirmedVerse}
+            markCount={markedVerses.length}
+          />
         </div>
       )}
       <div ref={scrollContainerRef} id="bible-content-scroll" className="flex-1 overflow-y-auto overscroll-y-contain flex flex-col">
         {tracks.map((track: TrackData) => (
-          <div key={track.track.type} id={TRACK_ID_MAP[track.track.type]} className="flex flex-col border-b border-stone-200 dark:border-stone-800/60 pb-10" ref={(element) => { if (element) trackRefs.current.set(track.track.type, element); else trackRefs.current.delete(track.track.type); }}>
-            <div className="pl-3 pr-14 sm:pl-6 sm:pr-8 py-6 sm:py-8 flex flex-col gap-6" style={{ fontSize: `${fontSize}px`, lineHeight: 1.8 }}>
+          <div key={track.track.type} id={TRACK_ID_MAP[track.track.type]} className="flex shrink-0 flex-col border-b border-stone-200 pb-10 last:border-b-0 last:pb-[calc(2.5rem+env(safe-area-inset-bottom))] dark:border-stone-800/60" ref={(element) => { if (element) trackRefs.current.set(track.track.type, element); else trackRefs.current.delete(track.track.type); }}>
+            <div className="px-4 sm:px-6 py-6 sm:py-8 flex flex-col gap-6" style={{ fontSize: `${fontSize}px`, lineHeight: 1.8 }}>
               {track.chapters.map((chapter) => (
                 <div key={`${chapter.name}-${chapter.chapter}`} className="flex flex-col">
                   <h3 className="font-bold mb-4 px-2 text-stone-800 dark:text-stone-200 border-b border-stone-200 dark:border-stone-800 pb-2">{chapter.name} {chapter.chapter}{chapter.chapterUnit || (chapter.name === "시편" ? "편" : "장")}</h3>
@@ -65,12 +68,6 @@ export default function BibleContent({ readingData, fontSize, selectedVerse, con
             </div>
           </div>
         ))}
-        <div id="viewer-bottom" className="relative z-10 flex flex-col items-center gap-3 border-t border-stone-200 bg-stone-50 px-5 py-12 dark:border-stone-800 dark:bg-stone-900 sm:px-8">
-          {!isCompletedDay && <p className="max-w-sm text-center text-xs font-medium leading-relaxed text-stone-500 dark:text-stone-400">{confirmedVerse ? "오늘의 One Verse가 선택되었습니다." : "오늘의 One Verse를 선택해 주세요."}</p>}
-          <div role="status" className={`flex w-full max-w-sm items-center justify-center gap-2 rounded-2xl border px-6 py-4 text-center text-sm font-bold ${isCompletedDay ? "border-emerald-300 bg-emerald-100 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-400" : "border-stone-200 bg-white text-stone-500 dark:border-stone-800 dark:bg-stone-950 dark:text-stone-400"}`}>
-            {isCompletedDay ? <><CheckCircle2 size={20} />Day {readingData.dayIndex} 말씀 통독 완료</> : <>마음에 남는 One Verse를 선택하면 읽기가 완료돼요.</>}
-          </div>
-        </div>
       </div>
     </div>
   );

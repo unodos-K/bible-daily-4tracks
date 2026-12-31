@@ -40,6 +40,11 @@ export function useActiveReaderTrack(tracks: TrackData[]) {
           }
         }
       }
+      // A short final track may never reach the top of the viewport.
+      const maxScroll = scrollContainer.scrollHeight - scrollContainer.clientHeight;
+      if (maxScroll > 0 && scrollContainer.scrollTop >= maxScroll - 1) {
+        nextTrackType = tracks[tracks.length - 1]?.track.type ?? nextTrackType;
+      }
       setActiveTrackType((current) => current === nextTrackType ? current : nextTrackType);
     };
     const onScroll = () => { if (frameId === null) frameId = window.requestAnimationFrame(updateActiveTrack); };

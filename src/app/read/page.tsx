@@ -12,50 +12,9 @@ import ReadHeader from "@/components/read/ReadHeader";
 import BibleContent from "@/components/read/BibleContent";
 import DaySelectorSheet from "@/components/read/DaySelectorSheet";
 import VerseInteractionModals from "@/components/read/VerseInteractionModals";
-import ReaderQuickNavigation from "@/components/read/ReaderQuickNavigation";
 import { shareOneVerse } from "@/lib/share";
 import { getNextUnreadDay } from "@/lib/storage";
 import { useSettings } from "@/contexts/SettingsContext";
-
-const scrollToSection = (id: string) => {
-  const el = document.getElementById(id);
-  if (el) {
-    const scrollContainer = document.getElementById('bible-content-scroll');
-    if (scrollContainer) {
-      scrollContainer.dispatchEvent(new Event('reader:navigate'));
-      const containerRect = scrollContainer.getBoundingClientRect();
-      const elRect = el.getBoundingClientRect();
-      const targetTop = scrollContainer.scrollTop + (elRect.top - containerRect.top);
-      scrollContainer.scrollTo({
-        top: Math.max(0, targetTop),
-        behavior: "smooth"
-      });
-    } else {
-      el.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
-  }
-};
-
-const scrollElementToCenter = (element: HTMLElement) => {
-  const scrollContainer = document.getElementById('bible-content-scroll');
-  if (!scrollContainer) {
-    element.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    return;
-  }
-
-  scrollContainer.dispatchEvent(new Event('reader:navigate'));
-
-  const containerRect = scrollContainer.getBoundingClientRect();
-  const elementRect = element.getBoundingClientRect();
-  const targetTop = scrollContainer.scrollTop
-    + (elementRect.top + elementRect.height / 2)
-    - (containerRect.top + containerRect.height / 2);
-  const maxScrollTop = scrollContainer.scrollHeight - scrollContainer.clientHeight;
-  scrollContainer.scrollTo({
-    top: Math.min(Math.max(0, targetTop), maxScrollTop),
-    behavior: 'smooth',
-  });
-};
 
 export default function BibleViewerPage() {
   const { fontSize } = useSettings();
@@ -63,7 +22,6 @@ export default function BibleViewerPage() {
   const [isReadingTextLoading, setIsReadingTextLoading] = useState(true);
   const [readingTextError, setReadingTextError] = useState(false);
   const [readingTextRetryKey, setReadingTextRetryKey] = useState(0);
-  const [markNavigationIndex, setMarkNavigationIndex] = useState(0);
   const [toastTop, setToastTop] = useState(76);
   
   const {
@@ -94,7 +52,6 @@ export default function BibleViewerPage() {
     selectedRecordToShare,
     setSelectedRecordToShare,
     toastMessage,
-    showToast,
     headerRef,
     headerHeight,
     isDataLoaded,
@@ -113,10 +70,6 @@ export default function BibleViewerPage() {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const readerUserId = authUser?.id;
   const allSchedules = getAllSchedules();
-
-  useEffect(() => {
-    setMarkNavigationIndex(0);
-  }, [dayIndex, oneVerseCandidates]);
 
   useEffect(() => {
     const updateToastPosition = () => {
@@ -354,30 +307,6 @@ export default function BibleViewerPage() {
         setShowReselectModal={setShowReselectModal}
         confirmedVerse={confirmedVerse}
         handleConfirmReselect={handleConfirmReselect}
-      />
-
-      <ReaderQuickNavigation
-        onNavigate={scrollToSection}
-        onOneVerse={() => {
-          if (confirmedVerse) {
-            const target = document.getElementById('one-verse-target');
-            if (target) scrollElementToCenter(target);
-            return;
-          }
-          showToast("One Verse를 선택해 주세요.");
-        }}
-        onMark={() => {
-          const markedTargets = Array.from(
-            document.querySelectorAll<HTMLElement>('[data-one-verse-marked="true"]'),
-          );
-          if (markedTargets.length === 0) {
-            showToast("마킹한 구절이 없어요.");
-            return;
-          }
-          const targetIndex = markNavigationIndex % markedTargets.length;
-          scrollElementToCenter(markedTargets[targetIndex]);
-          setMarkNavigationIndex((current) => (current + 1) % markedTargets.length);
-        }}
       />
 
       <div className="relative mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col overflow-hidden bg-white shadow-2xl dark:bg-stone-900">

@@ -214,7 +214,6 @@ body.modal-open .app-main {
 :root[data-ui-version="new"] [data-v2-reader] header * { color:var(--new-text-primary) !important; }
 :root[data-ui-version="new"] [data-v2-reader] #bible-content-scroll button.items-start, :root[data-ui-version="new"] [data-v2-reader] #bible-content-scroll button.items-start span { color:var(--new-text-primary) !important; font-family:var(--new-font-display); line-height:var(--new-line-height-scripture); }
 :root[data-ui-version="new"] [data-v2-reader] #bible-content-scroll button.items-start > span:first-child { color:var(--new-text-muted) !important; font-family:var(--new-font-body); }
-:root[data-ui-version="new"] [data-v2-reader] .ios-pwa-bottom-safe button { background:var(--new-surface) !important; color:var(--new-text-secondary) !important; border:1px solid var(--new-border) !important; box-shadow:none !important; }
 :root[data-ui-version="new"] nav.fixed { background:var(--new-surface) !important; border-color:var(--new-divider) !important; }
 :root[data-ui-version="new"] nav.fixed a { color:var(--new-text-muted) !important; }
 :root[data-ui-version="new"] nav.fixed a.text-sky-700 { color:var(--new-text-primary) !important; }
