@@ -8,7 +8,8 @@
     "test:admin": "node scripts/test-admin.mjs",
     "test:admin-records": "node scripts/test-admin-records.mjs && node scripts/test-admin-record-dates.mjs",
     "dev": "next dev",
-    "build": "next build",
+    "test:bible-integrity": "node scripts/test-bible-integrity.cjs",
+    "build": "npm run test:bible-integrity && next build",
     "start": "next start",
     "lint": "next lint"
   },

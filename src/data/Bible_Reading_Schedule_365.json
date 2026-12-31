@@ -8278,7 +8278,7 @@
                 "startChapter": 22,
                 "endChapter": 22,
                 "startVerse": 26,
-                "endVerse": 27
+                "endVerse": 29
             }
         }
     },
@@ -9095,8 +9095,8 @@
                 "Book": "시편",
                 "startChapter": 119,
                 "endChapter": 119,
-                "startVerse": 11,
-                "endVerse": 12
+                "startVerse": 13,
+                "endVerse": 14
             },
             "잠언": {
                 "Book": "잠언",
@@ -9128,7 +9128,7 @@
                 "Book": "시편",
                 "startChapter": 119,
                 "endChapter": 119,
-                "startVerse": 13,
+                "startVerse": 15,
                 "endVerse": 16
             },
             "잠언": {
@@ -10035,7 +10035,7 @@
         "day": 305,
         "tracks": {
             "구약": {
-                "Book": "예레미야 애가",
+                "Book": "예레미야애가",
                 "startChapter": 1,
                 "endChapter": 2,
                 "startVerse": null,
@@ -10068,7 +10068,7 @@
         "day": 306,
         "tracks": {
             "구약": {
-                "Book": "예레미야 애가",
+                "Book": "예레미야애가",
                 "startChapter": 3,
                 "endChapter": 5,
                 "startVerse": null,
@@ -10350,7 +10350,7 @@
                 "startChapter": 119,
                 "endChapter": 119,
                 "startVerse": 164,
-                "endVerse": 168
+                "endVerse": 166
             },
             "잠언": {
                 "Book": "잠언",
@@ -10382,8 +10382,8 @@
                 "Book": "시편",
                 "startChapter": 119,
                 "endChapter": 119,
-                "startVerse": 169,
-                "endVerse": 172
+                "startVerse": 167,
+                "endVerse": 168
             },
             "잠언": {
                 "Book": "잠언",
@@ -10415,8 +10415,8 @@
                 "Book": "시편",
                 "startChapter": 119,
                 "endChapter": 119,
-                "startVerse": 173,
-                "endVerse": 176
+                "startVerse": 169,
+                "endVerse": 170
             },
             "잠언": {
                 "Book": "잠언",
@@ -10448,8 +10448,8 @@
                 "Book": "시편",
                 "startChapter": 119,
                 "endChapter": 119,
-                "startVerse": 11,
-                "endVerse": 12
+                "startVerse": 171,
+                "endVerse": 172
             },
             "잠언": {
                 "Book": "잠언",
@@ -10481,8 +10481,8 @@
                 "Book": "시편",
                 "startChapter": 119,
                 "endChapter": 119,
-                "startVerse": 13,
-                "endVerse": 16
+                "startVerse": 173,
+                "endVerse": 174
             },
             "잠언": {
                 "Book": "잠언",
@@ -10514,8 +10514,8 @@
                 "Book": "시편",
                 "startChapter": 119,
                 "endChapter": 119,
-                "startVerse": 17,
-                "endVerse": 20
+                "startVerse": 175,
+                "endVerse": 176
             },
             "잠언": {
                 "Book": "잠언",
