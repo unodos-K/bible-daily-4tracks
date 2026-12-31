@@ -63,7 +63,7 @@ export function BottomNavigation() {
   ];
 
   return (
-    <nav aria-label="주 메뉴" className="fixed pb-[env(safe-area-inset-bottom)] inset-x-0 bottom-0 z-50 border-t border-stone-200 bg-white dark:border-stone-800 dark:bg-stone-900">
+    <nav aria-label="주 메뉴" className="fixed pb-[env(safe-area-inset-bottom)] inset-x-0 bottom-0 z-50 border-t border-line bg-surface">
       <div className="mx-auto grid h-16 w-full max-w-2xl grid-cols-4">
         {tabItems.map((item) => {
           const Icon = item.icon;
@@ -75,15 +75,15 @@ export function BottomNavigation() {
               className={`flex h-full w-full flex-col items-center justify-center gap-1 select-none font-semibold transition-colors ${
                 item.isActive
                   ? item.href === "/read"
-                    ? "relative text-stone-900 dark:text-stone-50 before:absolute before:top-0 before:h-0.5 before:w-7 before:rounded-full before:bg-current"
-                    : "text-sky-700 dark:text-sky-400"
-                  : "text-stone-400 hover:text-stone-600 dark:hover:text-stone-300"
+                    ? "relative text-action before:absolute before:top-0 before:h-0.5 before:w-7 before:rounded-full before:bg-current"
+                    : "text-action"
+                  : "text-muted hover:text-ink"
               }`}
             >
               <span className="relative flex items-center justify-center">
                 <Icon size={22} strokeWidth={2.25} className="h-[22px] w-[22px] shrink-0" />
                 {item.badge && (
-                  <span className="absolute -top-0.5 -right-1 w-2 h-2 rounded-full bg-red-500 ring-2 ring-white dark:ring-stone-900" />
+                  <span className="absolute -top-0.5 -right-1 w-2 h-2 rounded-full bg-danger ring-2 ring-surface" />
                 )}
               </span>
               <span className="text-[11px] font-semibold leading-tight tracking-tight">

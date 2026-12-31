@@ -77,15 +77,15 @@ export default function ShareModal({ isOpen, onClose, record, onShare }: ShareMo
     <div data-v2-share className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200" onClick={onClose}>
       <div
         data-v2-dialog-panel
-        className="w-full max-w-sm bg-stone-900 border border-stone-700/50 rounded-2xl overflow-hidden shadow-2xl flex flex-col"
+        className="w-full max-w-sm bg-surface border border-line rounded-2xl overflow-hidden shadow-2xl flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         <div data-v2-dialog-header className="flex items-center justify-between p-6 pb-4">
-          <h3 className="text-xl font-bold text-stone-100">나눔 항목 선택</h3>
-          <button onClick={onClose} aria-label="나눔 항목 선택 닫기" className="text-stone-400 hover:text-stone-200"><X size={24} /></button>
+          <h3 className="text-xl font-bold text-ink">나눔 항목 선택</h3>
+          <button onClick={onClose} aria-label="나눔 항목 선택 닫기" className="text-muted hover:text-ink"><X size={24} /></button>
         </div>
         
-        <div className="px-6 pb-2 text-sm text-stone-400">
+        <div className="px-6 pb-2 text-sm text-muted">
           나눌 항목을 선택하고, 핸들(⋮⋮)을 드래그하여 순서를 변경해 보세요.
         </div>
 
@@ -98,25 +98,25 @@ export default function ShareModal({ isOpen, onClose, record, onShare }: ShareMo
               onDragStart={(e) => handleDragStart(e, index)}
               onDragOver={(e) => handleDragOver(e)}
               onDrop={(e) => handleDrop(e, index)}
-              className="flex items-center justify-between p-4 bg-stone-800 rounded-xl border border-stone-700/50 cursor-grab active:cursor-grabbing hover:bg-stone-750 transition-colors"
+              className="flex items-center justify-between p-4 bg-soft rounded-xl border border-line cursor-grab active:cursor-grabbing hover:bg-soft transition-colors"
             >
               <label className="flex items-center gap-3 cursor-pointer flex-1">
                 <input 
                   type="checkbox" 
                   checked={item.checked} 
                   onChange={() => toggleCheck(item.id)} 
-                  className="w-5 h-5 accent-sky-500 bg-stone-900 border-stone-600 rounded" 
+                  className="w-5 h-5 accent-action bg-surface border-muted rounded"
                 />
-                <span className="text-stone-200 font-medium">{item.label}</span>
+                <span className="text-ink font-medium">{item.label}</span>
               </label>
-              <div className="text-stone-500 hover:text-stone-300">
+              <div className="text-muted hover:text-ink">
                 <GripVertical size={20} />
               </div>
             </div>
           ))}
         </div>
 
-        <div data-v2-dialog-footer className="p-4 bg-stone-950/30 border-t border-stone-800">
+        <div data-v2-dialog-footer className="p-4 bg-canvas border-t border-line">
           <button
             onClick={handleShareClick}
             className="w-full py-3.5 bg-[#FEE500] hover:bg-[#FDD800] text-black font-bold rounded-xl flex items-center justify-center transition-colors"

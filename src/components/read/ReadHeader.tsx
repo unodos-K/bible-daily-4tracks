@@ -11,8 +11,8 @@ interface ReadHeaderProps {
   headerRef: RefObject<HTMLElement>;
 }
 
-const feedback = "enabled:active:opacity-60 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-stone-500/10";
-const stepStyle = `flex h-11 w-11 items-center justify-center rounded-full text-stone-700 disabled:opacity-30 dark:text-stone-300 ${feedback}`;
+const feedback = "enabled:active:opacity-60 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-soft";
+const stepStyle = `flex h-11 w-11 items-center justify-center rounded-full text-ink disabled:opacity-30 ${feedback}`;
 
 export default function ReadHeader({
   dayIndex, handleSetDay, isDaySelectorOpen, setIsDaySelectorOpen,
@@ -21,7 +21,7 @@ export default function ReadHeader({
   return (
     <header
       ref={headerRef}
-      className="flex shrink-0 items-center justify-center gap-2 bg-white pb-1 pt-[0.3125rem] dark:bg-stone-950"
+      className="flex shrink-0 items-center justify-center gap-2 bg-canvas pb-1 pt-[0.3125rem]"
     >
       <button type="button" onClick={() => handleSetDay(dayIndex - 1)} disabled={dayIndex <= 1}
         aria-label="1일 이전으로 이동" className={stepStyle}>
@@ -34,12 +34,12 @@ export default function ReadHeader({
           aria-haspopup="dialog"
           aria-expanded={isDaySelectorOpen}
           aria-controls="day-selector-sheet"
-          className={`flex min-h-11 min-w-[113px] items-center justify-center gap-1.5 rounded-lg px-1 text-lg font-bold tabular-nums tracking-tight text-stone-800 dark:text-stone-100 ${feedback}`}
+          className={`flex min-h-11 min-w-[113px] items-center justify-center gap-1.5 rounded-lg px-1 text-lg font-bold tabular-nums tracking-tight text-ink ${feedback}`}
           onClick={() => setIsDaySelectorOpen(true)}
         >
           Day {dayIndex}
-          {isCompletedDay && <CircleCheck size={16} strokeWidth={2.4} className="stroke-emerald-700 dark:stroke-[#80d8b3]" aria-hidden />}
-          <ChevronDown size={16} className="text-stone-500 dark:text-stone-400" aria-hidden />
+          {isCompletedDay && <CircleCheck size={16} strokeWidth={2.4} className="stroke-success" aria-hidden />}
+          <ChevronDown size={16} className="text-muted" aria-hidden />
         </button>
       </h1>
       <button type="button" onClick={() => handleSetDay(dayIndex + 1)} disabled={dayIndex >= maxAllowedDay}

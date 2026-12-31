@@ -2,6 +2,8 @@
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
 
+import { syncThemeColor } from "./UIVersionContext";
+
 type ThemeMode = "light" | "dark" | "system";
 
 export interface ShareOptionItem {
@@ -101,9 +103,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         root.classList.remove("dark");
       }
 
-      document
-        .querySelector<HTMLMetaElement>('meta[data-app-theme-color="true"]')
-        ?.setAttribute("content", mode === "dark" ? "#0c0a09" : "#fafaf9");
+      syncThemeColor();
     };
 
     if (theme === "system") {

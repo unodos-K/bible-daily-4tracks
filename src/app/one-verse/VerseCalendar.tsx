@@ -49,11 +49,11 @@ export default function VerseCalendar({ month, records, selected, onSelect, onMo
               onClick={() => onSelect(active ? null : date)}
               style={i === 0 ? { gridColumnStart: start + 1 } : undefined}
               className={`relative flex min-h-11 flex-col items-center justify-center rounded-lg border text-sm disabled:opacity-45 ${active
-                ? "border-sky-600 bg-sky-100 dark:bg-sky-950" : "border-transparent"}`}
+                ? "border-action bg-soft" : "border-transparent"}`}
             >
-              <span className={count ? "font-bold text-sky-700 dark:text-sky-400" : ""}>{day}</span>
+              <span className={count ? "font-bold text-action" : ""}>{day}</span>
               {count > 0 && (
-                <span aria-hidden="true" className="absolute bottom-1 flex gap-0.5 text-sky-700 dark:text-sky-400">
+                <span aria-hidden="true" className="absolute bottom-1 flex gap-0.5 text-action">
                   {Array.from({ length: Math.min(count, 3) }, (_, n) => <span key={n} className="h-1 w-1 rounded-full bg-current" />)}
                 </span>
               )}
@@ -61,7 +61,7 @@ export default function VerseCalendar({ month, records, selected, onSelect, onMo
           );
         })}
       </div>
-      <div data-v2-scripture-panel className="mt-3 rounded-xl bg-stone-100 px-2 py-3 text-center text-xs dark:bg-stone-900">
+      <div data-v2-scripture-panel className="mt-3 rounded-xl bg-soft px-2 py-3 text-center text-xs">
         말씀 {records.length}절 · 발자국 {records.filter(r => noteLines(r.oneVerse).length).length}개 · 마음새김 {records.filter(r => r.oneVerse.isMemorized).length}절
       </div>
       {selected && (

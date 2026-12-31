@@ -40,15 +40,18 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="ko" className="bg-stone-50 dark:bg-stone-950">
+    <html lang="ko" suppressHydrationWarning className="bg-canvas">
       <head>
-        <meta name="theme-color" content="#0c0a09" data-app-theme-color="true" />
+        <meta name="theme-color" content="#f7f9f9" suppressHydrationWarning data-app-theme-color="true" />
         <Script id="apply-initial-theme" strategy="beforeInteractive">{`
           try {
+            const root = document.documentElement;
+            root.dataset.uiVersion = localStorage.getItem("one-verse-ui-version") === "new" ? "new" : "classic";
             const savedTheme = localStorage.getItem("bible_app_theme");
             const isDark = savedTheme === "dark" || (!savedTheme && window.matchMedia("(prefers-color-scheme: dark)").matches) || (savedTheme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
-            document.documentElement.classList.toggle("dark", isDark);
-            document.querySelector('meta[data-app-theme-color="true"]')?.setAttribute("content", isDark ? "#0c0a09" : "#fafaf9");
+            root.classList.toggle("dark", isDark);
+            const canvas = getComputedStyle(root).getPropertyValue("--ov-canvas").trim();
+            if (canvas) document.querySelector('meta[data-app-theme-color="true"]')?.setAttribute("content", canvas);
           } catch (_) {}
         `}</Script>
         <Script
@@ -56,7 +59,7 @@ export default function RootLayout({
           strategy="beforeInteractive"
         />
       </head>
-      <body className="bg-stone-50 dark:bg-stone-950 text-stone-900 dark:text-stone-100 selection:bg-amber-200 dark:selection:bg-amber-900">
+      <body className="bg-canvas text-ink selection:bg-mark selection:text-mark-ink">
         <KakaoInit />
         <UIVersionProvider><AuthProvider>
           <NicknameGuard />

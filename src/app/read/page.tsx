@@ -120,7 +120,7 @@ export default function BibleViewerPage() {
 
   if (!isClient) {
     return (
-      <div data-v2-reader className="min-h-screen bg-stone-50 dark:bg-stone-950 flex flex-col items-center justify-center gap-3 text-stone-500">
+      <div data-v2-reader className="min-h-screen bg-canvas flex flex-col items-center justify-center gap-3 text-muted">
         <BookOpen className="animate-pulse w-8 h-8" />
         <span className="text-sm font-medium">오늘의 말씀을 펴는 중...</span>
       </div>
@@ -130,12 +130,12 @@ export default function BibleViewerPage() {
   // 스켈레톤 UI (로딩 중)
   if (!isDataLoaded) {
     return (
-      <div data-v2-reader className="w-full min-h-screen bg-stone-50 dark:bg-stone-950 flex justify-center pb-20">
-        <div className="w-full max-w-2xl bg-white dark:bg-stone-900 min-h-screen shadow-sm flex flex-col relative pb-32">
+      <div data-v2-reader className="w-full min-h-screen bg-canvas flex justify-center pb-20">
+        <div className="w-full max-w-2xl bg-surface min-h-screen shadow-sm flex flex-col relative pb-32">
           {/* Header Skeleton */}
-          <div className="sticky top-0 z-40 bg-stone-50/95 dark:bg-stone-950/95 backdrop-blur border-b border-stone-200/50 dark:border-stone-800/50 flex flex-col pt-6 pb-2 px-6">
+          <div className="sticky top-0 z-40 bg-canvas backdrop-blur border-b border-line flex flex-col pt-6 pb-2 px-6">
             <div className="flex items-center gap-2">
-              <div className="w-16 h-8 bg-stone-200 dark:bg-stone-800 rounded animate-pulse"></div>
+              <div className="w-16 h-8 bg-soft rounded animate-pulse"></div>
             </div>
           </div>
           
@@ -144,15 +144,15 @@ export default function BibleViewerPage() {
             {[1, 2].map((i) => (
               <div key={i} className="space-y-6">
                 {/* Track Title Skeleton */}
-                <div className="w-24 h-6 bg-stone-200 dark:bg-stone-800 rounded animate-pulse"></div>
+                <div className="w-24 h-6 bg-soft rounded animate-pulse"></div>
                 {/* Verses Skeleton */}
                 <div className="space-y-4">
                   {[1, 2, 3].map((v) => (
                     <div key={v} className="flex gap-4">
-                      <div className="w-4 h-4 mt-1 bg-stone-200 dark:bg-stone-800 rounded-full shrink-0 animate-pulse"></div>
+                      <div className="w-4 h-4 mt-1 bg-soft rounded-full shrink-0 animate-pulse"></div>
                       <div className="flex-1 space-y-2">
-                        <div className="w-full h-5 bg-stone-200 dark:bg-stone-800 rounded animate-pulse"></div>
-                        <div className="w-5/6 h-5 bg-stone-200 dark:bg-stone-800 rounded animate-pulse"></div>
+                        <div className="w-full h-5 bg-soft rounded animate-pulse"></div>
+                        <div className="w-5/6 h-5 bg-soft rounded animate-pulse"></div>
                       </div>
                     </div>
                   ))}
@@ -168,13 +168,13 @@ export default function BibleViewerPage() {
   // 첫 화면: 로그인 전용 랜딩
   if (!authUser) {
     return (
-      <div data-v2-reader className="w-full min-h-screen flex flex-col items-center justify-center bg-stone-50 dark:bg-stone-950 p-6 px-4">
-        <div className="max-w-md w-full bg-white dark:bg-stone-900 rounded-3xl shadow-xl border border-stone-200 dark:border-stone-800 p-8 flex flex-col gap-6 animate-in fade-in zoom-in-95 text-center items-center">
-          <div className="w-16 h-16 bg-sky-100 dark:bg-sky-900/50 rounded-full flex items-center justify-center text-3xl mb-1">
+      <div data-v2-reader className="w-full min-h-screen flex flex-col items-center justify-center bg-canvas p-6 px-4">
+        <div className="max-w-md w-full bg-surface rounded-3xl shadow-xl border border-line p-8 flex flex-col gap-6 animate-in fade-in zoom-in-95 text-center items-center">
+          <div className="w-16 h-16 bg-soft rounded-full flex items-center justify-center text-3xl mb-1">
             🕊️
           </div>
-          <h1 className="text-2xl font-black text-stone-800 dark:text-stone-100">말씀 통독 & 마음새김</h1>
-          <p className="text-stone-500 dark:text-stone-400 text-sm">매일 말씀과 동행하는 삶을 시작해보세요.</p>
+          <h1 className="text-2xl font-black text-ink">말씀 통독 & 마음새김</h1>
+          <p className="text-muted text-sm">매일 말씀과 동행하는 삶을 시작해보세요.</p>
           
           <button
             onClick={signInWithKakao}
@@ -192,12 +192,12 @@ export default function BibleViewerPage() {
   // 스켈레톤 UI (로딩 중)
   if (!isDataLoaded) {
     return (
-      <div className="w-full min-h-screen bg-stone-50 dark:bg-stone-950 flex justify-center pb-20">
-        <div className="w-full max-w-2xl bg-white dark:bg-stone-900 min-h-screen shadow-sm flex flex-col relative pb-32">
+      <div className="w-full min-h-screen bg-canvas flex justify-center pb-20">
+        <div className="w-full max-w-2xl bg-surface min-h-screen shadow-sm flex flex-col relative pb-32">
           {/* Header Skeleton */}
-          <div className="sticky top-0 z-40 bg-stone-50/95 dark:bg-stone-950/95 backdrop-blur border-b border-stone-200/50 dark:border-stone-800/50 flex flex-col pt-6 pb-2 px-6">
+          <div className="sticky top-0 z-40 bg-canvas backdrop-blur border-b border-line flex flex-col pt-6 pb-2 px-6">
             <div className="flex items-center gap-2">
-              <div className="w-16 h-8 bg-stone-200 dark:bg-stone-800 rounded animate-pulse"></div>
+              <div className="w-16 h-8 bg-soft rounded animate-pulse"></div>
             </div>
           </div>
           
@@ -206,16 +206,16 @@ export default function BibleViewerPage() {
             {[1, 2].map((i) => (
               <div key={i} className="space-y-6">
                 {/* Track Title Skeleton */}
-                <div className="w-24 h-6 bg-stone-200 dark:bg-stone-800 rounded animate-pulse"></div>
+                <div className="w-24 h-6 bg-soft rounded animate-pulse"></div>
                 {/* Verses Skeleton */}
                 <div className="space-y-4">
                   {[1, 2, 3].map((v) => (
                     <div key={v} className="flex gap-4">
-                      <div className="w-4 h-4 mt-1 bg-stone-200 dark:bg-stone-800 rounded-full shrink-0 animate-pulse"></div>
+                      <div className="w-4 h-4 mt-1 bg-soft rounded-full shrink-0 animate-pulse"></div>
                       <div className="flex-1 space-y-2">
-                        <div className="w-full h-5 bg-stone-200 dark:bg-stone-800 rounded animate-pulse"></div>
-                        <div className="w-5/6 h-5 bg-stone-200 dark:bg-stone-800 rounded animate-pulse"></div>
-                        {v === 1 && <div className="w-2/3 h-5 bg-stone-200 dark:bg-stone-800 rounded animate-pulse"></div>}
+                        <div className="w-full h-5 bg-soft rounded animate-pulse"></div>
+                        <div className="w-5/6 h-5 bg-soft rounded animate-pulse"></div>
+                        {v === 1 && <div className="w-2/3 h-5 bg-soft rounded animate-pulse"></div>}
                       </div>
                     </div>
                   ))}
@@ -230,7 +230,7 @@ export default function BibleViewerPage() {
 
   if (isReadingTextLoading || (readingData && readingData.dayIndex !== dayIndex)) {
     return (
-      <div data-v2-reader className="min-h-screen bg-stone-50 dark:bg-stone-950 flex flex-col items-center justify-center gap-3 text-stone-500">
+      <div data-v2-reader className="min-h-screen bg-canvas flex flex-col items-center justify-center gap-3 text-muted">
         <BookOpen className="animate-pulse w-8 h-8" />
         <span className="text-sm font-medium">오늘의 본문을 불러오는 중...</span>
       </div>
@@ -239,12 +239,12 @@ export default function BibleViewerPage() {
 
   if (readingTextError) {
     return (
-      <div data-v2-reader data-v2-error-state className="min-h-screen bg-stone-50 dark:bg-stone-950 flex flex-col items-center justify-center gap-4 p-8 text-center text-stone-500">
+      <div data-v2-reader data-v2-error-state className="min-h-screen bg-canvas flex flex-col items-center justify-center gap-4 p-8 text-center text-muted">
         <p>본문을 불러오지 못했습니다. 네트워크를 확인한 뒤 다시 시도해주세요.</p>
         <button
           type="button"
           onClick={() => setReadingTextRetryKey((key) => key + 1)}
-          className="rounded-xl bg-sky-600 px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-sky-700"
+          className="rounded-xl bg-action px-4 py-2.5 text-sm font-bold text-on-action transition-colors hover:brightness-95"
         >
           다시 시도
         </button>
@@ -253,11 +253,11 @@ export default function BibleViewerPage() {
   }
 
   if (!readingData) {
-    return <div data-v2-reader data-v2-error-state className="p-8 text-center text-stone-500">데이터를 불러올 수 없습니다.</div>;
+    return <div data-v2-reader data-v2-error-state className="p-8 text-center text-muted">데이터를 불러올 수 없습니다.</div>;
   }
 
   return (
-    <div data-v2-reader className="relative flex flex-1 min-h-0 w-full flex-col overflow-hidden bg-stone-200/50 dark:bg-stone-950">
+    <div data-v2-reader className="relative flex flex-1 min-h-0 w-full flex-col overflow-hidden bg-soft">
       
       {/* Toast */}
       {readerStatus && (
@@ -266,7 +266,7 @@ export default function BibleViewerPage() {
           role="status"
           aria-live="polite"
           style={{ top: `${toastTop}px` }}
-          className="fixed left-1/2 z-[60] w-max max-w-[calc(100vw-24px)] -translate-x-1/2 break-words rounded-full bg-stone-800 px-4 py-2 text-center text-sm font-medium text-white shadow-lg animate-in fade-in slide-in-from-top-4 dark:bg-stone-200 dark:text-stone-900"
+          className="fixed left-1/2 z-[60] w-max max-w-[calc(100vw-24px)] -translate-x-1/2 break-words rounded-full bg-action px-4 py-2 text-center text-sm font-medium text-on-action shadow-lg animate-in fade-in slide-in-from-top-4"
         >
           {readerStatus}
         </div>
@@ -284,7 +284,7 @@ export default function BibleViewerPage() {
         handleConfirmReselect={handleConfirmReselect}
       />
 
-      <div className="relative mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col overflow-hidden bg-white sm:shadow-2xl dark:bg-stone-900">
+      <div className="relative mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col overflow-hidden bg-surface sm:shadow-2xl">
         
         {/* 상단 네비게이터 */}
         <ReadHeader

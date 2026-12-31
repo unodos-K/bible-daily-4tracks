@@ -96,13 +96,13 @@ function Collection({ user }: { user: AuthUser }) {
   }
 
   return (
-    <div data-v2-archive className="flex min-h-0 w-full flex-1 flex-col text-stone-900 dark:text-stone-100">
-      <header data-v2-standard-header className="shrink-0 border-b border-stone-200 px-4 pb-3 pt-4 dark:border-stone-800 sm:px-6">
+    <div data-v2-archive className="flex min-h-0 w-full flex-1 flex-col text-ink">
+      <header data-v2-standard-header className="shrink-0 border-b border-line px-4 pb-3 pt-4 sm:px-6">
         <div className="flex items-center">
           {detail && <button type="button" aria-label="목록으로 돌아가기" onClick={back} className={`${iconButton} -ml-3`}><ChevronLeft /></button>}
           <h1 className="text-2xl font-black tracking-tight">One Verse</h1>
           {!detail && <>
-            {records && <span className="ml-2 mt-1 text-sm font-bold text-sky-700 dark:text-sky-400">{all.length}절</span>}
+            {records && <span className="ml-2 mt-1 text-sm font-bold text-action">{all.length}절</span>}
             <button type="button" className={`${iconButton} ml-auto`} aria-label={search ? "검색 닫기" : "말씀 검색"} onClick={() => changeView(search ? "" : "?view=search")}>
               {search ? <X size={21} /> : <Search size={21} />}
             </button>
@@ -112,7 +112,7 @@ function Collection({ user }: { user: AuthUser }) {
           </>}
         </div>
         {search && !detail && (
-          <div data-v2-search-control data-v2-scripture-panel className="mt-2 flex items-center gap-2 rounded-xl bg-stone-100 pl-3 dark:bg-stone-900">
+          <div data-v2-search-control data-v2-scripture-panel className="mt-2 flex items-center gap-2 rounded-xl bg-soft pl-3">
             <Search size={18} aria-hidden="true" />
             <input
               ref={input} autoFocus={!origin.current} type="search" aria-label="말씀 검색어" placeholder="본문, 성경 구절, Day 검색"
@@ -149,7 +149,7 @@ function Collection({ user }: { user: AuthUser }) {
                 {search && query ? "일치하는 말씀이 없습니다." : month ? "선택한 기간에 저장한 말씀이 없습니다." : (
                   <>
                     아직 선택한 One Verse가 없습니다.
-                    <button type="button" className="mx-auto block min-h-11 font-bold text-sky-700 dark:text-sky-400" onClick={() => router.push("/read")}>말씀 읽기</button>
+                    <button type="button" className="mx-auto block min-h-11 font-bold text-action" onClick={() => router.push("/read")}>말씀 읽기</button>
                   </>
                 )}
               </div>
@@ -159,7 +159,7 @@ function Collection({ user }: { user: AuthUser }) {
                 key={record.dayIndex}
                 data-day={record.dayIndex}
                 type="button"
-                className="block w-full border-b border-[color:var(--new-divider,#e7e5e4)] py-6 text-left last:border-0 active:opacity-70 dark:border-[color:var(--new-divider,#292524)]"
+                className="block w-full border-b border-line py-6 text-left last:border-0 active:opacity-70"
                 onClick={() => openDay(record.dayIndex)}
               >
                 <VerseSummary record={record} />

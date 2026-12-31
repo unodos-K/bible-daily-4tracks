@@ -162,8 +162,9 @@ async function test() {
   assert(find('#one-verse-target'), 'reselecting the same day preserves the verse');
   const target = find('#one-verse-target');
   assert.equal(target.dataset.oneVerseMarked, 'true');
-  assert(target.classList.contains('dark:bg-[#251e13]'));
-  assert(!target.innerHTML.includes('bg-[#16332b]'), 'One Verse hides the Mark background');
+  assert(target.classList.contains('bg-verse'));
+  assert(target.classList.contains('text-verse-ink'));
+  assert(!target.querySelector('.bg-mark'), 'One Verse hides the Mark background');
   const jumps = [];
   find('#bible-content-scroll').scrollTo = options => jumps.push(options.top);
   target.getBoundingClientRect = () => ({ top: 620, height: 100 });

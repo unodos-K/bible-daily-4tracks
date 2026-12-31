@@ -9,6 +9,7 @@ import { calculateDaysSince, clampReadingDay } from "@/hooks/bible-reader/dayUti
 import { getReadingProgress } from "@/lib/readingRecords";
 import ScheduleBottomSheet from "@/components/home/ScheduleBottomSheet";
 import OneVerseJourney from "@/components/home/OneVerseJourney";
+import RecentVerseArt from "@/components/home/RecentVerseArt";
 import SplashScreen from "@/components/home/SplashScreen";
 import { formatSchedule } from "@/lib/bibleFormat";
 import type { OneVerseRecordsMap } from "@/lib/storage";
@@ -36,8 +37,8 @@ function ReadingAction({ day, mode }: { day: number; mode: "today" | "resume" | 
         data-v2-home-read-primary={today || undefined}
         data-v2-home-read-secondary={!today || undefined}
         className={`flex min-h-14 rounded-xl border shadow-sm ${today
-          ? "border-transparent bg-emerald-700 text-white dark:bg-emerald-800"
-          : "border-emerald-600 bg-emerald-50 text-emerald-900 dark:border-emerald-600 dark:bg-emerald-950 dark:text-emerald-100"}`}
+          ? "border-transparent bg-action text-on-action"
+          : "border-action bg-surface text-action"}`}
       >
         <Link
           href={`/read?day=${day}`}
@@ -61,10 +62,10 @@ function ReadingAction({ day, mode }: { day: number; mode: "today" | "resume" | 
         </button>
       </div>
       <div id={panelId} hidden={!expanded} className="px-1 pb-1 pt-3">
-        <p className="mb-2 text-xs font-medium text-stone-600 dark:text-stone-400">{title}</p>
+        <p className="mb-2 text-xs font-medium text-muted">{title}</p>
         <ul className="flex flex-wrap gap-1.5">
           {getScheduleParts(day).map((part) => (
-            <li key={part.category} className="rounded-md bg-stone-100 px-2 py-1 text-sm font-bold text-stone-800 dark:bg-stone-800 dark:text-stone-100">
+            <li key={part.category} className="rounded-md bg-soft px-2 py-1 text-sm font-bold text-ink">
               <span className="sr-only">{part.category} </span>{part.text}
             </li>
           ))}
@@ -111,7 +112,7 @@ function getTodayStatus(isTodayRead: boolean, pastMissedDays: number) {
     return {
       icon: CheckCircle2,
       label: "오늘의 통독을 완료했어요",
-      tone: "text-emerald-600 dark:text-emerald-400",
+      tone: "text-success",
     };
   }
 
@@ -119,14 +120,14 @@ function getTodayStatus(isTodayRead: boolean, pastMissedDays: number) {
     return {
       icon: AlertCircle,
       label: `${pastMissedDays}일의 읽을 분량이 기다리고 있어요`,
-      tone: "text-amber-700 dark:text-amber-400",
+      tone: "text-gold",
     };
   }
 
   return {
     icon: BookOpen,
     label: "오늘 분량을 읽을 차례예요",
-    tone: "text-sky-700 dark:text-sky-400",
+    tone: "text-action",
   };
 }
 
@@ -134,18 +135,18 @@ function DashboardSkeleton() {
   return (
     <div className="flex w-full animate-pulse flex-col gap-6">
       <div className="space-y-1">
-        <div className="h-4 w-40 rounded bg-stone-200 dark:bg-stone-800" />
-        <div className="h-6 w-56 max-w-full rounded bg-stone-200 dark:bg-stone-800" />
+        <div className="h-4 w-40 rounded bg-soft" />
+        <div className="h-6 w-56 max-w-full rounded bg-soft" />
       </div>
-      <div className="space-y-3 border-y border-stone-200 py-5 dark:border-stone-800">
-        <div className="h-4 w-32 rounded bg-stone-200 dark:bg-stone-800" />
-        <div className="h-24 w-full rounded bg-stone-100 dark:bg-stone-900" />
+      <div className="space-y-3 border-y border-line py-5">
+        <div className="h-4 w-32 rounded bg-soft" />
+        <div className="h-24 w-full rounded bg-soft" />
       </div>
       <div className="space-y-3">
-        <div className="h-14 rounded-xl bg-stone-100 dark:bg-stone-900" />
-        <div className="h-14 rounded-xl bg-stone-100 dark:bg-stone-900" />
+        <div className="h-14 rounded-xl bg-soft" />
+        <div className="h-14 rounded-xl bg-soft" />
       </div>
-      <div className="h-40 rounded-xl bg-stone-100 dark:bg-stone-900" />
+      <div className="h-40 rounded-xl bg-soft" />
     </div>
   );
 }
@@ -178,7 +179,7 @@ export default function HomePage() {
 
   if (!isMounted) {
     return (
-      <div className="w-full min-h-full flex flex-col items-center bg-stone-50 dark:bg-stone-950 pb-10 px-6 pt-24">
+      <div className="w-full min-h-full flex flex-col items-center bg-canvas pb-10 px-6 pt-24">
         <div className="w-full max-w-xl">
           <DashboardSkeleton />
         </div>
@@ -225,7 +226,7 @@ export default function HomePage() {
             <>
               <header data-v2-home-greeting className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2">
                 {authUser && (
-                  <span className="truncate text-sm font-medium text-stone-600 dark:text-stone-400">
+                  <span className="truncate text-sm font-medium text-muted">
                     {(authUser.nickname || authUser.name).split("#")[0]}님,
                   </span>
                 )}
@@ -234,35 +235,36 @@ export default function HomePage() {
                   <Link
                     href="/settings"
                     aria-label="환경 설정"
-                    className="flex h-11 w-11 items-center justify-center rounded-full text-stone-600 hover:bg-stone-200/60 dark:text-stone-300 dark:hover:bg-stone-800"
+                    className="flex h-11 w-11 items-center justify-center rounded-full text-muted hover:bg-line"
                   >
                     <Settings size={21} strokeWidth={1.8} aria-hidden="true" />
                   </Link>
                 </div>
-                <span className="col-span-2 break-keep text-[0.9375rem] font-medium leading-6 tracking-tight text-stone-600 dark:text-stone-300 min-[390px]:col-span-1">
+                <span className="col-span-2 break-keep text-[0.9375rem] font-medium leading-6 tracking-tight text-muted min-[390px]:col-span-1">
                   오늘도 말씀을 마음에 <span className="whitespace-nowrap">새겨볼까요? <span aria-hidden="true">✨</span></span>
                 </span>
               </header>
 
-              <section data-v2-home-latest aria-labelledby="latest-verse-heading" className="border-y border-stone-200 py-5 dark:border-stone-800">
-                <h1 id="latest-verse-heading" className="mb-3 flex items-center gap-2 text-sm font-semibold text-amber-700 dark:text-amber-400">
+              <section data-v2-home-latest aria-labelledby="latest-verse-heading" className={latestOneVerse ? "recent-verse-card" : "border-y border-line py-5"}>
+                {latestOneVerse && <RecentVerseArt />}
+                <h1 id="latest-verse-heading" className="mb-3 flex items-center gap-2 text-sm font-semibold text-action">
                   <BookMarked size={17} aria-hidden="true" />
                   최근 마음에 새긴 말씀
                 </h1>
                 {latestOneVerse ? (
                   <Link href={`/one-verse?day=${latestOneVerseRecord.dayIndex}`} className="group block space-y-3">
-                    <blockquote data-v2-home-scripture className="break-keep text-pretty text-2xl font-semibold leading-relaxed tracking-tight text-stone-900 [overflow-wrap:anywhere] dark:text-stone-100">
+                    <blockquote data-v2-home-scripture className="break-keep text-pretty text-2xl font-semibold leading-relaxed tracking-tight text-ink [overflow-wrap:anywhere]">
                       &ldquo;{latestOneVerse.displayText || latestOneVerse.rawText}&rdquo;
                     </blockquote>
-                    <p className="flex items-center gap-1 text-sm font-medium text-stone-600 group-hover:underline dark:text-stone-400">
+                    <p className="flex items-center gap-1 text-sm font-medium text-muted group-hover:underline">
                       {latestOneVerse.reference || `${latestOneVerse.book} ${latestOneVerse.chapter}:${latestOneVerse.verse}`}
                       <ChevronRight size={15} aria-hidden="true" />
                     </p>
                   </Link>
                 ) : (
                   <div className="space-y-2">
-                    <p className="text-lg font-bold text-stone-800 dark:text-stone-100">아직 마음에 새긴 말씀이 없어요.</p>
-                    <p className="break-keep text-sm leading-relaxed text-stone-500 dark:text-stone-400">
+                    <p className="text-lg font-bold text-ink">아직 마음에 새긴 말씀이 없어요.</p>
+                    <p className="break-keep text-sm leading-relaxed text-muted">
                       오늘 말씀을 읽으며 마음에 남는 한 구절을 선택해 보세요.
                     </p>
                   </div>
@@ -276,14 +278,14 @@ export default function HomePage() {
                 )}
               </section>
 
-              <section data-v2-home-journey className="mt-3 space-y-5 rounded-xl border border-stone-200 bg-white p-5 shadow-sm dark:border-stone-800 dark:bg-stone-900">
+              <section data-v2-home-journey className="mt-3 space-y-5 rounded-xl border border-line bg-surface p-5 shadow-sm">
                 <div className="space-y-2">
                   <div className="flex items-start justify-between gap-4">
                     <div>
-                      <p className="text-xs font-bold uppercase tracking-[0.14em] text-stone-500 dark:text-stone-400">나의 통독 여정</p>
-                      <h2 className="mt-1 text-lg font-black text-stone-900 dark:text-stone-100">{formattedToday}</h2>
+                      <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted">나의 통독 여정</p>
+                      <h2 className="mt-1 text-lg font-black text-ink">{formattedToday}</h2>
                     </div>
-                    <span className="shrink-0 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
+                    <span className="shrink-0 rounded-full bg-soft px-2.5 py-1 text-xs font-bold text-action">
                       Day {daysSince}
                     </span>
                   </div>
@@ -293,41 +295,41 @@ export default function HomePage() {
                   </div>
                 </div>
 
-                <p className="text-sm font-semibold text-stone-600 dark:text-stone-400">
+                <p className="text-sm font-semibold text-muted">
                   통독 완료 {totalReadDays}일 · 달성률 {achievementRate}%
                 </p>
                 <OneVerseJourney openThrough={daysSince} oneVerseRecords={oneVerseRecords} records={records} />
 
-                <div className="grid grid-cols-3 divide-x divide-stone-200 border-y border-stone-200 py-4 text-center dark:divide-stone-800 dark:border-stone-800">
+                <div className="grid grid-cols-3 divide-x divide-line border-y border-line py-4 text-center">
                   <div className="space-y-1 px-2">
-                    <p className="flex items-center justify-center gap-1 text-xs font-bold text-stone-500 dark:text-stone-400"><Footprints size={14} />발자국</p>
-                    <p className="text-lg font-black text-stone-900 dark:text-stone-100">{footprintCount}</p>
+                    <p className="flex items-center justify-center gap-1 text-xs font-bold text-muted"><Footprints size={14} />발자국</p>
+                    <p className="text-lg font-black text-ink">{footprintCount}</p>
                   </div>
                   <div className="space-y-1 px-2">
-                    <p className="flex items-center justify-center gap-1 text-xs font-bold text-stone-500 dark:text-stone-400"><Heart size={14} />암송</p>
-                    <p className="text-lg font-black text-stone-900 dark:text-stone-100">{memorizedCount}절</p>
+                    <p className="flex items-center justify-center gap-1 text-xs font-bold text-muted"><Heart size={14} />암송</p>
+                    <p className="text-lg font-black text-ink">{memorizedCount}절</p>
                   </div>
                   <div className="space-y-1 px-2">
-                    <p className="flex items-center justify-center gap-1 text-xs font-bold text-stone-500 dark:text-stone-400"><Pin size={14} />현재 진도</p>
-                    <p className="text-lg font-black text-stone-900 dark:text-stone-100">Day {daysSince}</p>
+                    <p className="flex items-center justify-center gap-1 text-xs font-bold text-muted"><Pin size={14} />현재 진도</p>
+                    <p className="text-lg font-black text-ink">Day {daysSince}</p>
                   </div>
                 </div>
 
                 {incompletePastReadings.length > 0 && (
-                  <div data-v2-home-incomplete className="space-y-3 border-t border-stone-200 pt-4 dark:border-stone-800">
+                  <div data-v2-home-incomplete className="space-y-3 border-t border-line pt-4">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0 space-y-1">
-                        <p className="break-keep text-sm font-bold text-stone-800 dark:text-stone-100">
+                        <p className="break-keep text-sm font-bold text-ink">
                           완료하지 않은 읽기가 {incompletePastReadings.length}일 있어요
                         </p>
-                        <p className="break-keep text-xs leading-relaxed text-stone-500 dark:text-stone-400">
+                        <p className="break-keep text-xs leading-relaxed text-muted">
                           읽던 Day로 돌아가 마지막 완료만 확인할 수 있어요.
                         </p>
                       </div>
                       <button
                         type="button"
                         onClick={() => router.push(`/read?day=${incompletePastReadings[0].dayIndex}`)}
-                        className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg border border-stone-200 bg-stone-100 px-3 text-xs font-bold text-stone-700 transition-colors hover:bg-stone-200 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
+                        className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg border border-line bg-soft px-3 text-xs font-bold text-ink transition-colors hover:bg-line"
                       >
                         이어 확인하기
                         <ArrowRight size={14} />
@@ -340,13 +342,13 @@ export default function HomePage() {
                           key={record.dayIndex}
                           type="button"
                           onClick={() => router.push(`/read?day=${record.dayIndex}`)}
-                          className="min-h-9 rounded-md bg-stone-100 px-2.5 text-sm font-bold text-stone-800 transition-colors hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-100 dark:hover:bg-stone-700"
+                          className="min-h-9 rounded-md bg-soft px-2.5 text-sm font-bold text-ink transition-colors hover:bg-line"
                         >
                           Day {record.dayIndex}
                         </button>
                       ))}
                       {hiddenIncompleteCount > 0 && (
-                        <span className="inline-flex min-h-9 items-center rounded-md bg-stone-100 px-2.5 text-sm font-bold text-stone-600 dark:bg-stone-800 dark:text-stone-300">
+                        <span className="inline-flex min-h-9 items-center rounded-md bg-soft px-2.5 text-sm font-bold text-muted">
                           외 {hiddenIncompleteCount}일
                         </span>
                       )}
@@ -355,8 +357,8 @@ export default function HomePage() {
                 )}
               </section>
 
-              <section data-v2-home-guide className="mb-8 flex flex-col gap-3 text-sm leading-relaxed text-stone-500 dark:text-stone-400 break-keep">
-                <h3 className="font-semibold text-stone-700 dark:text-stone-300">💡 One Verse 100% 활용 가이드</h3>
+              <section data-v2-home-guide className="mb-8 flex flex-col gap-3 text-sm leading-relaxed text-muted break-keep">
+                <h3 className="font-semibold text-ink">💡 One Verse 100% 활용 가이드</h3>
                 <ul className="flex flex-col space-y-3 pl-0.5">
                   <li className="flex items-start gap-2">
                     <span className="mt-[1px]">•</span>

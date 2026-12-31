@@ -34,7 +34,7 @@ export default function MemoryTrainerProgress({
   setShowAnswer
 }: MemoryTrainerProgressProps) {
   return (
-    <div data-v2-memory-progress className="flex flex-col gap-3 mb-6 bg-stone-50 dark:bg-stone-800/50 p-3 rounded-xl border border-stone-100 dark:border-stone-800">
+    <div data-v2-memory-progress className="flex flex-col gap-3 mb-6 bg-canvas p-3 rounded-xl border border-line">
       <div data-v2-memory-steps className="grid grid-cols-6 gap-1.5 w-full">
         {[1, 2, 3, 4, 5].map((phaseNum) => (
           <button
@@ -43,8 +43,8 @@ export default function MemoryTrainerProgress({
             onClick={() => jumpToPhase(phaseNum)}
             className={`min-w-0 px-1 py-2 rounded-lg text-[10px] sm:text-xs font-bold whitespace-nowrap transition-colors ${
               currentStep.phase === phaseNum
-                ? "bg-sky-600 text-white shadow-sm"
-                : "bg-stone-200 dark:bg-stone-700 text-stone-600 dark:text-stone-300 hover:bg-stone-300 dark:hover:bg-stone-600"
+                ? "bg-action text-on-action shadow-sm"
+                : "bg-soft text-muted hover:bg-line"
             }`}
           >
             Step {phaseNum}
@@ -54,7 +54,7 @@ export default function MemoryTrainerProgress({
           type="button"
           onClick={handleDirectChallenge}
           data-v2-memory-challenge-step
-          className="min-w-0 px-1 py-2 rounded-lg text-[10px] sm:text-xs font-bold whitespace-nowrap transition-colors bg-orange-500 hover:bg-orange-600 text-white shadow-sm"
+          className="min-w-0 px-1 py-2 rounded-lg text-[10px] sm:text-xs font-bold whitespace-nowrap transition-colors bg-action hover:brightness-95 text-on-action shadow-sm"
         >
           도전
         </button>
@@ -65,7 +65,7 @@ export default function MemoryTrainerProgress({
           <button
             type="button"
             onClick={() => setShowAnswer(!showAnswer)}
-            className="flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-stone-200 bg-white px-2 py-2 text-xs font-bold text-stone-700 transition-colors hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700"
+            className="flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-surface px-2 py-2 text-xs font-bold text-ink transition-colors hover:bg-soft"
           >
             {showAnswer ? <EyeOff size={16} /> : <Eye size={16} />}
             {showAnswer ? "정답 가리기" : "정답 확인"}
@@ -73,7 +73,7 @@ export default function MemoryTrainerProgress({
           <button
             type="button"
             onClick={handleRestart}
-            className="flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-stone-200 bg-white px-2 py-2 text-xs font-bold text-stone-700 transition-colors hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700"
+            className="flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-surface px-2 py-2 text-xs font-bold text-ink transition-colors hover:bg-soft"
           >
             <RotateCcw size={16} /> 처음부터
           </button>
@@ -82,7 +82,7 @@ export default function MemoryTrainerProgress({
 
       {!isTrainingFinished && (
         <div className="flex justify-center items-center mb-4 mt-2">
-          <span className="text-2xl md:text-3xl font-bold text-stone-800 dark:text-stone-200 animate-pulse text-center">
+          <span className="text-2xl md:text-3xl font-bold text-ink animate-pulse text-center">
             {currentStep.phaseLabel}
           </span>
         </div>
@@ -92,7 +92,7 @@ export default function MemoryTrainerProgress({
         <div className="flex items-center gap-3 w-full">
         <div className="flex-shrink-0 min-w-[70px]">
           {isTrainingFinished ? (
-            <div className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-400 font-bold text-sm shadow-sm animate-in zoom-in">
+            <div className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full bg-soft text-gold font-bold text-sm shadow-sm animate-in zoom-in">
               🎯 도전!
             </div>
           ) : (
@@ -100,8 +100,8 @@ export default function MemoryTrainerProgress({
               key={isPlaying ? timeLeftDisplay : 'paused'}
               className={`flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full font-bold text-sm shadow-sm w-full ${
                 isPlaying 
-                  ? "bg-sky-100 dark:bg-sky-900/50 text-sky-700 dark:text-sky-400 animate-pulse" 
-                  : "bg-stone-200 dark:bg-stone-700 text-stone-500 dark:text-stone-400"
+                  ? "bg-soft text-action animate-pulse"
+                  : "bg-soft text-muted"
               }`}
             >
               {isPlaying ? (
@@ -116,7 +116,7 @@ export default function MemoryTrainerProgress({
         <div className="flex flex-1 gap-0.5 h-1.5">
           {Array.from({ length: currentPhaseStepsCount }).map((_, idx) => {
             let width = "0%";
-            let fillClass = "bg-sky-400 dark:bg-sky-500";
+            let fillClass = "bg-action";
             
             if (idx < currentSegmentIndex) {
               width = "100%";
@@ -127,7 +127,7 @@ export default function MemoryTrainerProgress({
             }
 
             return (
-              <div key={idx} className="flex-1 bg-stone-200 dark:bg-stone-700 rounded-full overflow-hidden">
+              <div key={idx} className="flex-1 bg-soft rounded-full overflow-hidden">
                 <div 
                   className={`h-full ease-linear ${fillClass}`}
                   style={{ 
@@ -144,11 +144,11 @@ export default function MemoryTrainerProgress({
       )}
 
       {!isTrainingFinished && (
-        <div className="flex items-center justify-end gap-2 w-full mt-1 border-t border-stone-200/50 dark:border-stone-700/50 pt-3">
+        <div className="flex items-center justify-end gap-2 w-full mt-1 border-t border-line pt-3">
           <button
             type="button"
             onClick={() => setIsPlaying(!isPlaying)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-stone-200 hover:bg-stone-300 dark:bg-stone-700 dark:hover:bg-stone-600 text-stone-700 dark:text-stone-300 font-bold text-xs sm:text-sm transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-soft hover:bg-line text-ink font-bold text-xs sm:text-sm transition-colors"
           >
             {isPlaying ? (
               <React.Fragment><Pause size={14} /> 일시정지</React.Fragment>
@@ -159,7 +159,7 @@ export default function MemoryTrainerProgress({
           <button
             type="button"
             onClick={handleRestart}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-stone-200 hover:bg-stone-300 dark:bg-stone-700 dark:hover:bg-stone-600 text-stone-700 dark:text-stone-300 font-bold text-xs sm:text-sm transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-soft hover:bg-line text-ink font-bold text-xs sm:text-sm transition-colors"
           >
             <RotateCcw size={14} /> 처음부터
           </button>

@@ -38,8 +38,8 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
 
   return (
     <NotificationProvider>
-      <div className={`relative mx-auto flex ${hasPageScrollContainer && showBottomNav ? 'h-dvh' : 'min-h-screen'} w-full ${isAdminPage ? 'max-w-6xl' : 'max-w-2xl'} flex-col border-x border-stone-200 bg-stone-50 ${isMainTab ? 'sm:shadow-xl' : 'shadow-xl'} dark:border-stone-800 dark:bg-stone-950`}>
-        <main className={`app-main flex-1 min-h-0 w-full ${tabInset} ${showBottomNav ? 'pb-[calc(4rem+env(safe-area-inset-bottom))]' : ''} ${scrollClass} ${isReadPage ? 'bg-white' : 'bg-stone-50'} dark:bg-stone-950`}>
+      <div className={`relative mx-auto flex ${hasPageScrollContainer && showBottomNav ? 'h-dvh' : 'min-h-screen'} w-full ${isAdminPage ? 'max-w-6xl' : 'max-w-2xl'} flex-col border-x border-line bg-canvas ${isMainTab ? 'sm:shadow-xl' : 'shadow-xl'}`}>
+        <main className={`app-main flex-1 min-h-0 w-full ${tabInset} ${showBottomNav ? 'pb-[calc(4rem+env(safe-area-inset-bottom))]' : ''} ${scrollClass} bg-canvas`}>
           {children}
         </main>
       </div>

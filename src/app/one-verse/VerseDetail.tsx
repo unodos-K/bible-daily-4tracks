@@ -15,16 +15,16 @@ export function VerseSummary({ record, detail = false }: { record: OneVerseRecor
   return (
     <>
       <span className="flex items-center gap-2 text-xs font-medium">
-        <span className="opacity-75"><time dateTime={readDate}>{dateLabel(readDate)}</time> · Day {dayIndex}</span>
+        <span className="text-muted"><time dateTime={readDate}>{dateLabel(readDate)}</time> · Day {dayIndex}</span>
         <span className="ml-auto flex gap-2">
-          {noteLines(verse).length > 0 && <Footprints aria-label="발자국 있음" role="img" size={16} className="text-sky-700 dark:text-sky-400" />}
-          {verse.isMemorized && <Heart aria-label="마음새김 완료" role="img" size={16} fill="currentColor" className="text-amber-600 dark:text-amber-400" />}
+          {noteLines(verse).length > 0 && <Footprints aria-label="발자국 있음" role="img" size={16} className="text-action" />}
+          {verse.isMemorized && <Heart aria-label="마음새김 완료" role="img" size={16} fill="currentColor" className="text-gold" />}
         </span>
       </span>
-      <span data-v2-scripture className={`block whitespace-pre-line break-keep font-serif font-medium leading-[1.85] [overflow-wrap:anywhere] ${detail ? "my-5 text-xl" : "my-2.5 text-lg"}`}>
+      <span data-v2-scripture className={`block whitespace-pre-line break-keep font-medium leading-[1.85] [overflow-wrap:anywhere] ${detail ? "my-5 text-xl" : "my-2.5 text-lg"}`}>
         {verseText(verse)}
       </span>
-      <span className="block text-sm font-bold text-sky-700 dark:text-sky-400">{reference(verse)}</span>
+      <span className="block text-sm font-bold text-action">{reference(verse)}</span>
     </>
   );
 }
@@ -75,8 +75,8 @@ export default function VerseDetail({ record, user }: { record: OneVerseRecord; 
     <article className="py-7">
       <VerseSummary record={record} detail />
       {notes.length > 0 && (
-        <section data-v2-scripture-panel className="mt-6 space-y-2 rounded-xl bg-stone-100 p-4 text-sm leading-relaxed dark:bg-stone-900">
-          <h2 className="flex items-center gap-2 font-bold text-sky-700 dark:text-sky-400"><Footprints size={16} />나의 발자국</h2>
+        <section data-v2-scripture-panel className="mt-6 space-y-2 rounded-xl bg-soft p-4 text-sm leading-relaxed">
+          <h2 className="flex items-center gap-2 font-bold text-action"><Footprints size={16} />나의 발자국</h2>
           {notes.map((note, i) => <p key={i} className="whitespace-pre-wrap break-words">{note}</p>)}
         </section>
       )}
@@ -95,7 +95,7 @@ export default function VerseDetail({ record, user }: { record: OneVerseRecord; 
           />
         </>}
       </div>
-      <div data-v2-record-actions className="grid grid-cols-4 gap-1 border-y border-stone-200 py-2 dark:border-stone-800">
+      <div data-v2-record-actions className="grid grid-cols-4 gap-1 border-y border-line py-2">
         <button type="button" className={action} onClick={() => router.push(`/memo?day=${dayIndex}&mode=${notes.length ? "view" : "edit"}`)}>
           <Footprints size={20} />발자국
         </button>

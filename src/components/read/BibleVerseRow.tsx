@@ -38,15 +38,15 @@ export default function BibleVerseRow({ trackType, book, chapter, verse, fontSiz
   const isMarked = markedVerses.some((markedVerse) => markedVerse.book === book && markedVerse.chapter === chapter && markedVerse.verse === verse.verse);
   const verseValue: OneVerse = { trackType, book, chapter, verse: verse.verse, rawText: verse.rawText, displayText: verse.displayText, chunks: verse.chunks, reference: formatReference(book, chapter, verse.verse) };
   const stateClass = isConfirmed
-    ? "border-amber-200 bg-amber-50 shadow-[inset_3px_0_#efbe62] dark:border-[#594327] dark:bg-[#251e13]"
+    ? "border-gold bg-verse text-verse-ink shadow-[inset_3px_0_var(--ov-gold)]"
     : isSelected
-      ? "border-stone-300 bg-stone-100 dark:border-stone-600 dark:bg-[#23211f]"
-      : "border-transparent";
+      ? "border-muted bg-soft text-ink"
+      : "border-transparent text-ink";
   const verseNumberClass = isConfirmed
-    ? "text-amber-700 dark:text-[#efbe62] font-bold"
-    : isSelected ? "font-bold" : "text-stone-500 font-semibold dark:text-stone-400";
+    ? "text-gold font-bold"
+    : isSelected ? "font-bold" : "text-muted font-semibold";
   const markClass = isMarked && !isConfirmed
-    ? "-mx-0.5 rounded bg-emerald-200/60 px-0.5 dark:bg-[#16332b] dark:text-[#def4ea]"
+    ? "-mx-0.5 rounded bg-mark px-0.5 text-mark-ink"
     : "";
 
   return (
@@ -58,15 +58,15 @@ export default function BibleVerseRow({ trackType, book, chapter, verse, fontSiz
       data-book={book}
       data-chapter={chapter}
       data-verse={verse.verse}
-      className={`flex flex-col rounded-xl border px-2 py-1.5 text-left text-stone-800 transition-colors dark:text-stone-200 sm:px-3 ${stateClass}`}
+      className={`flex flex-col rounded-xl border px-2 py-1.5 text-left transition-colors sm:px-3 ${stateClass}`}
     >
-      {isConfirmed && <div className="mb-2 flex min-w-0 items-center justify-between gap-2 pl-[2.5ch] sm:pl-[3ch]"><span className="inline-flex min-w-0 items-center gap-1 whitespace-nowrap text-xs font-semibold text-amber-800 dark:text-amber-300"><Crown size={15} aria-hidden />오늘의 One Verse</span>{isCompletedDay && verseLikes && <LikeButton viewerId={userId} disabled={isLikeBusy} item={{ user_id: userId ?? '', name: '나', avatar_url: '', day_index: dayIndex, read_date: record?.readDate ?? '', completed_at: record?.completedAt ?? '', one_verse: confirmedVerse, like_count: verseLikes.count, is_liked_by_me: verseLikes.isLikedByMe, liked_by_users: verseLikes.likers }} onLike={onToggleLike} />}</div>}
+      {isConfirmed && <div className="mb-2 flex min-w-0 items-center justify-between gap-2 pl-[2.5ch] sm:pl-[3ch]"><span className="inline-flex min-w-0 items-center gap-1 whitespace-nowrap text-xs font-semibold text-gold"><Crown size={15} aria-hidden />오늘의 One Verse</span>{isCompletedDay && verseLikes && <LikeButton viewerId={userId} disabled={isLikeBusy} item={{ user_id: userId ?? '', name: '나', avatar_url: '', day_index: dayIndex, read_date: record?.readDate ?? '', completed_at: record?.completedAt ?? '', one_verse: confirmedVerse, like_count: verseLikes.count, is_liked_by_me: verseLikes.isLikedByMe, liked_by_users: verseLikes.likers }} onLike={onToggleLike} />}</div>}
       <button
         type="button"
         aria-label={`${verseValue.reference}${isConfirmed ? ", One Verse" : ""}${isMarked ? ", Mark" : ""} 선택`}
         aria-expanded={isSelected}
         onClick={() => onVerseClick(trackType, book, chapter, verse.verse, verse.rawText, verse.displayText, verse.chunks)}
-        className="flex min-h-11 items-start w-full rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-stone-900"
+        className="flex min-h-11 items-start w-full rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
       >
         <span
           className={`mr-2 min-w-[2.5ch] shrink-0 select-none text-right tabular-nums sm:mr-3 ${verseNumberClass}`}

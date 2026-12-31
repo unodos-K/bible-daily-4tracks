@@ -15,11 +15,11 @@ export default function LandingPage() {
   }, []);
 
   return (
-    <div data-v2-landing className="w-full min-h-full flex flex-col relative items-center justify-center bg-stone-50 dark:bg-stone-950 overflow-hidden pb-6">
+    <div data-v2-landing className="w-full min-h-full flex flex-col relative items-center justify-center bg-canvas overflow-hidden pb-6">
       {/* 백그라운드 효과 (블러 원) */}
-      <div data-v2-landing-decoration className="absolute top-[-10%] left-[-10%] w-72 h-72 bg-sky-200 dark:bg-sky-900/40 rounded-full mix-blend-multiply dark:mix-blend-lighten filter blur-3xl opacity-70"></div>
-      <div data-v2-landing-decoration className="absolute top-[20%] right-[-10%] w-72 h-72 bg-amber-200 dark:bg-amber-900/40 rounded-full mix-blend-multiply dark:mix-blend-lighten filter blur-3xl opacity-70"></div>
-      <div data-v2-landing-decoration className="absolute bottom-[-10%] left-[20%] w-72 h-72 bg-emerald-200 dark:bg-emerald-900/30 rounded-full mix-blend-multiply dark:mix-blend-lighten filter blur-3xl opacity-70"></div>
+      <div data-v2-landing-decoration className="absolute top-[-10%] left-[-10%] w-72 h-72 bg-soft rounded-full mix-blend-multiply dark:mix-blend-lighten filter blur-3xl opacity-70"></div>
+      <div data-v2-landing-decoration className="absolute top-[20%] right-[-10%] w-72 h-72 bg-soft rounded-full mix-blend-multiply dark:mix-blend-lighten filter blur-3xl opacity-70"></div>
+      <div data-v2-landing-decoration className="absolute bottom-[-10%] left-[20%] w-72 h-72 bg-soft rounded-full mix-blend-multiply dark:mix-blend-lighten filter blur-3xl opacity-70"></div>
 
       {/* 메인 컨텐츠 */}
       <div data-v2-landing-content className="relative z-10 flex flex-col items-center justify-center px-6 w-full max-w-md h-full gap-8 py-8">
@@ -36,15 +36,15 @@ export default function LandingPage() {
               className="w-full h-full object-cover"
             />
           </div>
-          <h1 className="text-4xl sm:text-5xl font-black text-stone-800 dark:text-stone-100 tracking-tight leading-tight">
+          <h1 className="text-4xl sm:text-5xl font-black text-ink tracking-tight leading-tight">
             One Verse
           </h1>
-          <div className="text-zinc-500 dark:text-zinc-300 text-center space-y-2 mt-4 font-medium">
+          <div className="text-muted text-center space-y-2 mt-4 font-medium">
             <p>
               <span className="block">매일 말씀을 읽고 내게 주신</span>
               <span className="block">한 구절을 암송하세요</span>
             </p>
-            <p className="text-sm text-zinc-400">말씀읽기 & 뇌새김 말씀 암송</p>
+            <p className="text-sm text-muted">말씀읽기 & 뇌새김 말씀 암송</p>
           </div>
         </div>
 
@@ -59,7 +59,7 @@ export default function LandingPage() {
             </svg>
             <span className="text-[17px]">카카오 로그인하고 시작하기</span>
           </button>
-          <p className="text-xs text-center text-stone-400 dark:text-stone-500">
+          <p className="text-xs text-center text-muted">
             버튼을 누름으로써 이용약관 및 개인정보 처리방침에 동의하게 됩니다.
           </p>
         </div>

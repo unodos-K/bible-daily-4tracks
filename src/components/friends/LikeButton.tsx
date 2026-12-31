@@ -125,7 +125,7 @@ export default function LikeButton({ item, onLike, disabled = false, viewerId, f
 
   return (
     <>
-      <div data-v2-like-button={feed ? undefined : true} className={`inline-flex shrink-0 items-center ${feed && item.is_liked_by_me ? "text-emerald-700 dark:text-emerald-300" : ""}`}>
+      <div data-v2-like-button={feed ? undefined : true} className={`inline-flex shrink-0 items-center ${feed && item.is_liked_by_me ? "text-action" : ""}`}>
       <button 
         ref={buttonRef}
         aria-label={item.is_liked_by_me ? `아멘 취소, 현재 ${item.like_count}명` : `아멘 보내기, 현재 ${item.like_count}명`}
@@ -140,8 +140,8 @@ export default function LikeButton({ item, onLike, disabled = false, viewerId, f
         disabled={disabled}
         className={feed ? "flex min-h-11 items-center gap-1.5 font-semibold" : `flex items-center justify-center px-2 py-1.5 rounded-l-full transition-colors select-none ${
           item.is_liked_by_me 
-            ? "bg-red-50 dark:bg-red-950/30 text-red-500" 
-            : "bg-stone-100 dark:bg-stone-800 text-stone-500 hover:bg-stone-200 dark:hover:bg-stone-700"
+            ? "bg-soft text-action"
+            : "bg-soft text-muted hover:bg-line"
         }`}
         style={{ WebkitTouchCallout: 'none', WebkitUserSelect: 'none', userSelect: 'none' }}
       >
@@ -152,7 +152,7 @@ export default function LikeButton({ item, onLike, disabled = false, viewerId, f
         type="button"
         aria-label={`아멘 한 사람 ${item.like_count}명 보기`}
         onClick={(event) => { event.stopPropagation(); setShowTooltip((current) => !current); }}
-        className={feed ? "min-h-11 min-w-11 pl-2 text-left tabular-nums" : `min-w-7 rounded-r-full px-1.5 py-1.5 text-xs font-bold transition-colors ${item.is_liked_by_me ? "bg-red-50 text-red-500 dark:bg-red-950/30" : "bg-stone-100 text-stone-500 hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-400 dark:hover:bg-stone-700"}`}
+        className={feed ? "min-h-11 min-w-11 pl-2 text-left tabular-nums" : `min-w-7 rounded-r-full px-1.5 py-1.5 text-xs font-bold transition-colors ${item.is_liked_by_me ? "bg-soft text-action" : "bg-soft text-muted hover:bg-line"}`}
       >{item.like_count}</button>
       </div>
 
@@ -160,21 +160,21 @@ export default function LikeButton({ item, onLike, disabled = false, viewerId, f
         <div 
           data-v2-like-tooltip
           ref={tooltipRef}
-          className="absolute z-[9999] w-48 p-3 bg-stone-800 dark:bg-stone-100 text-white dark:text-stone-900 text-xs rounded-2xl shadow-xl animate-in fade-in zoom-in-95 duration-200 pointer-events-auto origin-bottom-right"
+          className="absolute z-[9999] w-48 p-3 bg-action text-on-action text-xs rounded-2xl shadow-xl animate-in fade-in zoom-in-95 duration-200 pointer-events-auto origin-bottom-right"
           style={{ 
             top: `${tooltipPos.top}px`, 
             left: `${tooltipPos.left}px`,
             transform: 'translate(-100%, -100%)'
           }}
         >
-          <div className="font-bold mb-2 opacity-90 border-b border-stone-600 dark:border-stone-300 pb-1.5 flex justify-between items-center">
+          <div className="font-bold mb-2 opacity-90 border-b border-muted pb-1.5 flex justify-between items-center">
             <span>아멘 한 사람</span>
-            <span className="bg-stone-700 dark:bg-stone-200 px-1.5 py-0.5 rounded text-[10px]">{likers.length}</span>
+            <span className="bg-surface text-ink px-1.5 py-0.5 rounded text-[10px]">{likers.length}</span>
           </div>
           <div className="max-h-32 overflow-y-auto flex flex-wrap gap-1.5 font-medium pr-1">
             {likers.length > 0 ? (
               likers.map(u => (
-                <span key={u.id} className="bg-stone-700 dark:bg-stone-200 px-2 py-1 rounded-lg text-[11px] whitespace-nowrap">
+                <span key={u.id} className="bg-surface text-ink px-2 py-1 rounded-lg text-[11px] whitespace-nowrap">
                   {u.id === viewerId ? '나' : u.name}
                 </span>
               ))
@@ -183,7 +183,7 @@ export default function LikeButton({ item, onLike, disabled = false, viewerId, f
             )}
           </div>
           {/* Arrow */}
-          <div className="absolute top-full right-6 -mt-1.5 w-3 h-3 bg-stone-800 dark:bg-stone-100 transform rotate-45 rounded-sm"></div>
+          <div className="absolute top-full right-6 -mt-1.5 w-3 h-3 bg-action transform rotate-45 rounded-sm"></div>
         </div>,
         document.body
       )}

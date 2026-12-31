@@ -11,7 +11,7 @@ import FriendRequestList from "@/components/friends/FriendRequestList";
 import FriendSearchBox from "@/components/friends/FriendSearchBox";
 
 const loading = (
-  <p role="status" className="p-6 text-center text-sm text-stone-500">
+  <p role="status" className="p-6 text-center text-sm text-muted">
     친구를 불러오는 중…
   </p>
 );
@@ -38,7 +38,7 @@ function FriendsContent({ user }: { user: AuthUser }) {
   return (
     <div
       data-v2-friends
-      className="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col bg-stone-50 text-stone-900 dark:bg-stone-950 dark:text-stone-100"
+      className="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col bg-canvas text-ink"
     >
       <div data-v2-standard-header className="shrink-0">
         <header className="flex items-center justify-between pb-1 pl-6 pr-4 pt-4">
@@ -49,13 +49,13 @@ function FriendsContent({ user }: { user: AuthUser }) {
               aria-label={`친구 추가 및 받은 요청 ${requests.length}건`}
               aria-haspopup="dialog"
               onClick={add}
-              className="relative grid h-11 w-11 place-items-center rounded-full text-stone-600 dark:text-stone-300"
+              className="relative grid h-11 w-11 place-items-center rounded-full text-muted"
             >
               <UserRoundPlus size={22} strokeWidth={1.8} aria-hidden />
               {requests.length > 0 && (
                 <span
                   aria-hidden
-                  className="absolute right-0 top-0 min-w-4 rounded-full bg-rose-700 px-1 text-[10px] font-bold leading-4 text-white"
+                  className="absolute right-0 top-0 min-w-4 rounded-full bg-action px-1 text-[10px] font-bold leading-4 text-on-action"
                 >
                   {requests.length > 99 ? "99+" : requests.length}
                 </span>
@@ -64,13 +64,13 @@ function FriendsContent({ user }: { user: AuthUser }) {
             <NotificationBell />
           </div>
         </header>
-        <div data-v2-tabs className="mx-4 flex border-b border-stone-200 dark:border-stone-800">
+        <div data-v2-tabs className="mx-4 flex border-b border-line">
           {[false, true].map((toList) => (
             <button
               key={String(toList)}
               aria-pressed={toList === list}
               onClick={() => navigate(toList)}
-              className={`min-h-12 flex-1 border-b-2 text-sm font-semibold ${toList === list ? "border-current" : "border-transparent text-stone-500 dark:text-stone-400"}`}
+              className={`min-h-12 flex-1 border-b-2 text-sm font-semibold ${toList === list ? "border-current" : "border-transparent text-muted"}`}
             >
               {toList ? `내 친구 ${friends.length}` : "말씀 피드"}
             </button>
@@ -95,7 +95,7 @@ function FriendsContent({ user }: { user: AuthUser }) {
           <div data-v2-empty-state className="py-12 text-center text-sm">
             친구를 추가하면 이곳에서 서로의 말씀을 볼 수 있습니다.
             <button
-              className="mx-auto mt-4 flex min-h-11 items-center gap-2 rounded-xl bg-emerald-800 px-5 font-semibold text-white"
+              className="mx-auto mt-4 flex min-h-11 items-center gap-2 rounded-xl bg-action px-5 font-semibold text-on-action"
               onClick={add}
             >
               <UserRoundPlus size={17} aria-hidden />
@@ -121,7 +121,7 @@ function FriendsContent({ user }: { user: AuthUser }) {
               <button
                 disabled={state.loadingMore}
                 onClick={state.loadMore}
-                className="flex min-h-11 items-center justify-center gap-2 text-sm text-stone-600 dark:text-stone-400"
+                className="flex min-h-11 items-center justify-center gap-2 text-sm text-muted"
               >
                 {state.loadingMore
                   ? "불러오는 중…"
@@ -136,7 +136,7 @@ function FriendsContent({ user }: { user: AuthUser }) {
         {state.likeError && !list && (
           <p
             role="alert"
-            className="sticky bottom-0 rounded-xl bg-stone-800 p-3 text-center text-sm text-white"
+            className="sticky bottom-0 rounded-xl bg-action p-3 text-center text-sm text-on-action"
           >
             아멘을 반영하지 못했습니다. 다시 시도해 주세요.
           </p>
@@ -159,7 +159,7 @@ function FriendSheet({ state }: { state: ReturnType<typeof useFriends> }) {
     <dialog
       ref={dialog}
       aria-labelledby="friend-add-title"
-      className="fixed inset-x-0 bottom-0 top-auto mx-auto mb-0 max-h-[85dvh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-t-3xl bg-white p-0 text-stone-900 backdrop:bg-black/65 dark:bg-stone-900 dark:text-stone-100"
+      className="fixed inset-x-0 bottom-0 top-auto mx-auto mb-0 max-h-[85dvh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-t-3xl bg-surface p-0 text-ink backdrop:bg-black/65"
       onCancel={(event) => {
         event.preventDefault();
         close();
@@ -197,14 +197,14 @@ function FriendSheet({ state }: { state: ReturnType<typeof useFriends> }) {
         <div data-v2-friend-actions className="mt-4 flex flex-wrap gap-2">
           <button
             onClick={state.handleInvite}
-            className="flex min-h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-emerald-800 px-3 text-sm font-semibold text-white"
+            className="flex min-h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-action px-3 text-sm font-semibold text-on-action"
           >
             <Share2 size={16} />
             친구 초대
           </button>
           <button
             onClick={state.handleCopyNickname}
-            className="flex min-h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-stone-100 px-3 text-sm font-semibold dark:bg-stone-800"
+            className="flex min-h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-soft px-3 text-sm font-semibold"
           >
             <Copy size={16} />내 닉네임 복사
           </button>

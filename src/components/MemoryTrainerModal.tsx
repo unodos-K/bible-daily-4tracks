@@ -67,9 +67,9 @@ export default function MemoryTrainerModal({ oneVerse, onClose, onComplete }: Me
 
   return (
     <div data-v2-memory className="fixed inset-0 z-[999] flex items-center justify-center bg-black/60 backdrop-blur-sm animate-in fade-in md:p-4">
-      <div className="bg-white dark:bg-stone-900 rounded-none md:rounded-3xl shadow-2xl w-full h-[100dvh] md:h-auto md:max-h-[85vh] max-w-lg flex flex-col relative animate-in zoom-in-95 border-0 md:border border-stone-200 dark:border-stone-800 overflow-hidden">
-        <header data-v2-memory-header className="shrink-0 flex justify-between items-center gap-3 border-b border-stone-200 dark:border-stone-800 bg-white/95 dark:bg-stone-900/95 px-5 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] backdrop-blur-md md:px-6 md:pt-5">
-          <div className="flex min-w-0 items-center gap-2 text-sky-600 dark:text-sky-400 font-bold">
+      <div className="bg-surface rounded-none md:rounded-3xl shadow-2xl w-full h-[100dvh] md:h-auto md:max-h-[85vh] max-w-lg flex flex-col relative animate-in zoom-in-95 border-0 md:border border-line overflow-hidden">
+        <header data-v2-memory-header className="shrink-0 flex justify-between items-center gap-3 border-b border-line bg-surface px-5 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] backdrop-blur-md md:px-6 md:pt-5">
+          <div className="flex min-w-0 items-center gap-2 text-action font-bold">
             <Heart size={20} className="shrink-0" />
             <h2 className="truncate text-base">마음새김 트레이너</h2>
           </div>
@@ -77,16 +77,17 @@ export default function MemoryTrainerModal({ oneVerse, onClose, onComplete }: Me
             <button 
               type="button"
               onClick={() => setIsBgmEnabled(!isBgmEnabled)} 
-              className={`flex h-9 w-9 items-center justify-center rounded-full transition-all ${isBgmEnabled ? 'bg-stone-100 text-stone-600 opacity-100 dark:bg-stone-800 dark:text-stone-300' : 'text-stone-400 opacity-50 hover:opacity-100'}`}
+              className={`flex h-9 w-9 items-center justify-center rounded-full transition-all ${isBgmEnabled ? 'bg-soft text-action' : 'text-muted hover:text-ink'}`}
+              aria-pressed={isBgmEnabled}
               aria-label="배경 음악 켜기 또는 끄기"
               title="BGM 토글"
             >
-              <Music size={16} className={!isBgmEnabled ? "opacity-50" : ""} />
+              <Music size={16} />
             </button>
             <button 
               type="button"
               onClick={onClose}
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-stone-100 text-stone-500 transition-colors hover:text-stone-800 dark:bg-stone-800 dark:hover:text-stone-200"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-soft text-muted transition-colors hover:text-ink"
               aria-label="마음새김 트레이너 닫기"
             >
               <X size={18} />
@@ -149,12 +150,12 @@ export default function MemoryTrainerModal({ oneVerse, onClose, onComplete }: Me
           )}
 
           {trainerState.isBibleTextLoading && (
-            <p className="mt-3 text-center text-xs font-medium text-stone-400" aria-live="polite">
+            <p className="mt-3 text-center text-xs font-medium text-muted" aria-live="polite">
               성경 본문을 불러오는 중입니다...
             </p>
           )}
           {trainerState.bibleTextLoadError && (
-            <p className="mt-3 text-center text-xs font-medium text-amber-600 dark:text-amber-400" role="status">
+            <p className="mt-3 text-center text-xs font-medium text-gold" role="status">
               저장된 One Verse 본문으로 훈련을 계속합니다.
             </p>
           )}

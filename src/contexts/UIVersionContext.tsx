@@ -6,20 +6,27 @@ export type UIVersion = "classic" | "new";
 
 const UIVersionContext = createContext<{ version: UIVersion; setVersion: (version: UIVersion) => void } | null>(null);
 
+export function syncThemeColor() {
+  const canvas = getComputedStyle(document.documentElement).getPropertyValue("--ov-canvas").trim();
+  if (canvas) document.querySelector('meta[data-app-theme-color="true"]')?.setAttribute("content", canvas);
+}
+
 export function UIVersionProvider({ children }: { children: ReactNode }) {
-  const [version, setVersion] = useState<UIVersion>("classic");
+  const [version, setVersion] = useState<UIVersion | null>(null);
 
   useEffect(() => {
     const saved = window.localStorage.getItem("one-verse-ui-version");
-    if (saved === "new" || saved === "classic") setVersion(saved);
+    setVersion(saved === "new" ? "new" : "classic");
   }, []);
 
   useEffect(() => {
+    if (!version) return;
     document.documentElement.dataset.uiVersion = version;
+    syncThemeColor();
     window.localStorage.setItem("one-verse-ui-version", version);
   }, [version]);
 
-  return <UIVersionContext.Provider value={{ version, setVersion }}>{children}</UIVersionContext.Provider>;
+  return <UIVersionContext.Provider value={{ version: version ?? "classic", setVersion }}>{children}</UIVersionContext.Provider>;
 }
 
 export function useUIVersion() {
