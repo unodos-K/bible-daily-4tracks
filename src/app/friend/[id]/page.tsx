@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { BookOpen, ChevronLeft, Loader2, Sparkles } from "lucide-react";
+import { BookOpen, ChevronLeft, Loader2, Sparkles, UserRound } from "lucide-react";
 import { getFriendDetail, toggleLike, FriendFeedItem, FriendProfile } from "@/lib/social";
 import LikeButton from "@/components/friends/LikeButton";
 import { useAuth } from "@/components/AuthProvider";
@@ -169,11 +169,11 @@ export default function FriendProfilePage() {
       <main className="w-full max-w-2xl mx-auto flex-1 min-h-0 overflow-y-auto overscroll-y-contain flex flex-col gap-6 p-4 pb-8 sm:p-8 sm:pb-8 mt-2">
         {/* 프로필 정보 섹션 */}
         <section data-v2-friend-profile className="flex flex-col items-center py-6 px-4">
-          <div className="w-24 h-24 rounded-full bg-soft overflow-hidden shadow-sm mb-4 flex items-center justify-center text-4xl">
+          <div className="w-24 h-24 rounded-full bg-soft overflow-hidden shadow-sm mb-4 flex items-center justify-center">
             {profile.avatar_url ? (
               <AvatarImage src={profile.avatar_url} alt={profile.name} size={96} className="w-full h-full object-cover" />
             ) : (
-              <span>👤</span>
+              <UserRound size={44} strokeWidth={1.6} className="text-action" aria-hidden />
             )}
           </div>
           <h2 className="text-2xl font-bold text-ink flex items-center gap-1">

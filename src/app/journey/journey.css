@@ -31,6 +31,7 @@
   );
 }
 .journey-study,
+[data-ui-version="dawn"] .journey-forest,
 [data-ui-version="new"] .journey-forest {
   display: none;
 }
@@ -40,15 +41,13 @@
 [data-ui-version="new"] .journey-cover {
   background: linear-gradient(90deg, var(--ov-canvas), var(--ov-soft));
 }
+[data-ui-version="dawn"] .journey-cover {
+  background: var(--dawn-sea) right 77% / 72% auto no-repeat var(--ov-canvas);
+}
+[data-ui-version="dawn"] .journey-cover::after {
+  background: linear-gradient(90deg, var(--ov-canvas) 29%,
+    color-mix(in srgb, var(--ov-canvas) 92%, transparent) 43%, transparent 66%);
+}
 .journey-progress {
-  color: #289580;
-}
-.dark .journey-progress {
-  color: #68c6ad;
-}
-[data-ui-version="new"] .journey-progress {
-  color: #967045;
-}
-.dark[data-ui-version="new"] .journey-progress {
-  color: #d9ae78;
+  color: var(--ov-action);
 }

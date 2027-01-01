@@ -28,10 +28,18 @@ type Foil = {
 };
 type Bounds = { left: number; right: number; top: number; bottom: number; artTop: number; artBottom: number };
 
+// Canvas paints cannot resolve CSS custom properties. Keep the gold finale independent of the app theme.
+export const celebrationColors = {
+  classic: { cover: "#155543", glow: "82,228,186", sparks: ["#b2ffe3", "#56d8ab", "#83efd1", "#37be99", "#e4fff0"] },
+  new: { cover: "#604633", glow: "226,157,92", sparks: ["#ffe4bd", "#de9a5b", "#f3bf85", "#bf774a", "#fff4df"] },
+  dawn: { cover: "#205b85", glow: "113,190,245", sparks: ["#caeaff", "#69b7ee", "#9ac8ee", "#438ecb", "#edf8ff"] },
+};
+
 export function createConfetti(
   fx: CanvasRenderingContext2D,
   tier: ReturnType<typeof celebrationLevel>,
   duration: number,
+  colors = celebrationColors.classic,
 ) {
   const level = tier - 1;
   const events: Burst[] = [],
@@ -44,9 +52,9 @@ export function createConfetti(
     seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
     return seed / 4294967296;
   }
-  const mint = ["#b2ffe3", "#56d8ab", "#83efd1", "#37be99", "#e4fff0"];
+  const theme = colors.sparks;
   const gold = ["#fff4bc", "#ffc94e", "#e79c38", "#ffe094", "#ffedce"];
-  const mixed = [...mint.slice(0, 3), ...gold.slice(0, 3)];
+  const mixed = [...theme.slice(0, 3), ...gold.slice(0, 3)];
   // Launches use fractions of the viewport. All timings below are in seconds.
   function makeShow() {
     for (let n = 0; n < 48 + level * 13; n++)
@@ -81,7 +89,7 @@ export function createConfetti(
         points,
         launch,
         side: x < 0.5 ? -1 : 1,
-        light: palette === mint ? "98,244,195" : "255,192,75",
+        light: palette === theme ? colors.glow : "255,192,75",
       });
     }
     function foil(
@@ -169,14 +177,14 @@ export function createConfetti(
       }
     }
     if (level === 0) {
-      cannon(0.045, 30, mint, 0.58, 0.93);
-      shell(0.14, 0.092, 0.41, 0.63, 16, mint);
-      shell(0.2, 0.908, 0.39, 0.63, 16, mint);
+      cannon(0.045, 30, theme, 0.58, 0.93);
+      shell(0.14, 0.092, 0.41, 0.63, 16, theme);
+      shell(0.2, 0.908, 0.39, 0.63, 16, theme);
     } else if (level === 1) {
       cannon(0.045, 51, mixed, 0.72, 1.07);
-      shell(0.27, 0.21, 0.19, 0.81, 32, mint, 0.25);
+      shell(0.27, 0.21, 0.19, 0.81, 32, theme, 0.25);
       shell(0.45, 0.79, 0.17, 0.9, 35, gold, 0.32);
-      bloom(0.28, 0.21, 0.19, 19, mint);
+      bloom(0.28, 0.21, 0.19, 19, theme);
       bloom(0.46, 0.79, 0.17, 19, gold);
       shower(0.56, 30, mixed, 0.63);
     } else if (level === 2) {
@@ -195,8 +203,8 @@ export function createConfetti(
       shell(0.94, 0.88, 0.225, 1.07, 58, gold, 0.47);
       bloom(0.4, 0.5, 0.12, 40, gold);
       shower(0.85, 58, gold, 0.8);
-      shell(1.55, 0.27, 0.125, 0.92, 42, mint, 0.46);
-      shell(1.76, 0.74, 0.16, 0.94, 42, mint, 0.56);
+      shell(1.55, 0.27, 0.125, 0.92, 42, theme, 0.46);
+      shell(1.76, 0.74, 0.16, 0.94, 42, theme, 0.56);
       cannon(1.75, 44, mixed, 0.8, 1.14);
       shell(2.23, 0.09, 0.3, 0.94, 50, gold, 0.45);
       shell(2.42, 0.92, 0.28, 0.94, 50, gold, 0.51);
@@ -242,7 +250,7 @@ export function createConfetti(
         y = H * d.y;
       if (y > cardTop && y < bottom && x > left - 2 && x < right + 2) continue;
       fx.globalAlpha = 0.28 + 0.24 * Math.sin(d.phase + t * 3);
-      star(x, y, d.r * 1.45, level === 0 ? "#89f6d8" : "#f8d27e");
+      star(x, y, d.r * 1.45, level === 0 ? theme[2] : "#f8d27e");
     }
     if (fade === 0) {
       fx.restore();

@@ -119,7 +119,7 @@ function Collection({ user }: { user: AuthUser }) {
               ref={input} autoFocus={!origin.current} type="search" aria-label="말씀 검색어" placeholder="본문, 성경 구절, Day 검색"
               value={query} onChange={e => setQuery(e.target.value)}
               onKeyDown={e => { if (e.key === "Escape") changeView(); }}
-              className="h-11 min-w-0 flex-1 bg-transparent text-base"
+              className="h-11 min-w-0 flex-1 bg-transparent text-base text-ink placeholder:text-muted"
             />
             {query && <button type="button" aria-label="검색어 지우기" className={iconButton} onClick={() => { setQuery(""); input.current?.focus(); }}><X size={18} /></button>}
           </div>

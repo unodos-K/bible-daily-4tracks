@@ -1,6 +1,10 @@
 .dialog {
-  --accent: #89e4c1;
-  --glow: 44, 184, 140;
+  --accent: var(--ov-action);
+  --glow: color-mix(in srgb, var(--accent) 10%, transparent);
+  --card: var(--ov-surface);
+  --copy: var(--ov-ink);
+  --caption: var(--ov-muted);
+  --divider: var(--ov-line);
   position: fixed;
   inset: 0;
   margin: 0;
@@ -14,7 +18,7 @@
   overflow: hidden;
   overscroll-behavior: contain;
   touch-action: pan-y pinch-zoom;
-  color: #faf9f6;
+  color: var(--copy);
   background: transparent;
 }
 .dialog[open] {
@@ -36,14 +40,14 @@
 .dialog::backdrop {
   background: #000a;
 }
-.dialog[data-level="2"] {
-  --accent: #ffc876;
-  --glow: 247, 155, 65;
-}
-.dialog[data-level="3"],
+/* The 66-book milestone matches its gold keepsake card. */
 .dialog[data-level="4"] {
   --accent: #ffda85;
-  --glow: 227, 162, 55;
+  --glow: #e3a23738;
+  --card: #1b1712;
+  --copy: #faf9f6;
+  --caption: #d6cdc0;
+  --divider: #ffffff1a;
 }
 .panel {
   position: relative;
@@ -62,11 +66,11 @@
   word-break: keep-all;
   overflow-wrap: anywhere;
   background:
-    radial-gradient(ellipse 60% 35% at 50% 26%, rgba(var(--glow), 0.16), transparent),
-    linear-gradient(150deg, #1c1917, #12110f);
+    radial-gradient(ellipse 60% 35% at 50% 26%, var(--glow), transparent),
+    var(--card);
 }
 .dialog[data-level="4"] .panel {
-  background: radial-gradient(ellipse at 50% 25%, #38270f, #15110b 48%, #0c0a09);
+  background: radial-gradient(ellipse at 50% 25%, #38270f, #15110b 48%, #0c0a09) var(--card);
 }
 .panel button {
   min-height: 44px;
@@ -84,7 +88,7 @@
   display: grid;
   place-items: center;
   width: 44px;
-  color: #d6d3d1;
+  color: var(--caption);
   border-radius: 50%;
 }
 .saved,
@@ -95,7 +99,7 @@
   gap: 5px;
   font-size: 12px;
   font-weight: 600;
-  color: #91ddbf;
+  color: var(--accent);
   padding: 0 24px;
   text-wrap: balance;
 }
@@ -136,11 +140,11 @@
   height: 52px;
   border-radius: 50%;
   color: var(--accent);
-  background: radial-gradient(circle at 50% 10%, rgba(var(--glow), 0.27), rgba(var(--glow), 0.08)), #1b1712;
+  background: var(--card);
   box-shadow:
-    0 0 0 1px rgba(var(--glow), 0.52),
-    0 0 0 6px rgba(var(--glow), 0.06),
-    0 0 26px rgba(var(--glow), 0.19);
+    0 0 0 1px var(--accent),
+    0 0 0 6px var(--glow),
+    0 0 26px var(--glow);
 }
 .copy {
   text-wrap: balance;
@@ -161,15 +165,15 @@
 .copy p {
   font-size: 14px;
   line-height: 1.55;
-  color: #cbc5bd;
+  color: var(--caption);
   margin: 0;
 }
 .stats,
 .history {
   margin-top: 17px;
   padding-top: 15px;
-  border-top: 1px solid #ffffff1a;
-  color: #c6beb5;
+  border-top: 1px solid var(--divider);
+  color: var(--caption);
   font-size: 12px;
 }
 .stats {
@@ -177,35 +181,35 @@
   grid-template-columns: repeat(3, 1fr);
 }
 .stats > div + div {
-  border-left: 1px solid #ffffff15;
+  border-left: 1px solid var(--divider);
 }
 .stats strong,
 .history strong {
   display: block;
   font-weight: 620;
   font-size: 18px;
-  color: #fbf9f5;
+  color: var(--copy);
   margin-top: 3px;
 }
 .stats > div:nth-child(2) strong {
-  color: #8ae4c2;
+  color: var(--accent);
 }
 .rail {
   overflow: hidden;
-  background: #ffffff17;
+  background: var(--divider);
   height: 5px;
   border-radius: 10px;
   margin: 14px 0 8px;
 }
 .rail > div {
   height: 100%;
-  background: #79dbb7;
+  background: var(--accent);
   border-radius: inherit;
   transform-origin: left;
 }
 .count {
   font-size: 12px;
-  color: #c5bfba;
+  color: var(--caption);
 }
 .actions {
   display: flex;
@@ -220,8 +224,8 @@
   gap: 7px;
   flex: auto;
   padding: 10px 8px;
-  background: #91e3c0;
-  color: #10251d;
+  background: var(--accent);
+  color: var(--ov-on-action);
   font-size: 15px;
   font-weight: 650;
   border-radius: 13px;
@@ -229,7 +233,7 @@
 .close {
   min-width: 88px;
   font-size: 14px;
-  color: #d6d3d1;
+  color: var(--caption);
 }
 .dialog[data-level="4"] .copy h2 {
   font-size: 30px;

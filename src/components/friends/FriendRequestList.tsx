@@ -1,5 +1,5 @@
 import React from "react";
-import { Check, X as RejectIcon } from "lucide-react";
+import { Check, UserRound, X as RejectIcon } from "lucide-react";
 import { FriendProfile } from "@/lib/social";
 import AvatarImage from "@/components/AvatarImage";
 
@@ -30,9 +30,11 @@ export default function FriendRequestList({
         >
           <div className="flex justify-between items-center w-full">
             <div className="flex min-w-0 items-center gap-3">
-              <div className="w-12 h-12 rounded-full bg-soft overflow-hidden flex-shrink-0">
-                {req.profile.avatar_url && (
+              <div className="grid w-12 h-12 place-items-center rounded-full bg-soft overflow-hidden flex-shrink-0">
+                {req.profile.avatar_url ? (
                   <AvatarImage src={req.profile.avatar_url} alt={req.profile.name} size={48} className="w-full h-full object-cover" />
+                ) : (
+                  <UserRound size={22} className="text-action" aria-hidden />
                 )}
               </div>
               <div className="flex min-w-0 flex-wrap items-center gap-1.5">

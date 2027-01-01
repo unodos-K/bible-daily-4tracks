@@ -37,7 +37,7 @@ export default function FriendSearchBox({
           type="text" 
           placeholder="친구의 닉네임을 입력하세요" 
           aria-label="친구 닉네임"
-          className="min-w-0 flex-1 px-4 py-2.5 text-base bg-surface border border-line rounded-xl focus:outline-none focus:ring-2 focus:ring-action"
+          className="min-w-0 flex-1 px-4 py-2.5 text-base text-ink placeholder:text-muted bg-surface border border-line rounded-xl focus:outline-none focus:ring-2 focus:ring-action"
           value={searchQuery}
           onChange={e => setSearchQuery(e.target.value)}
           onKeyDown={e => e.key === 'Enter' && !e.nativeEvent.isComposing && handleSearch()}

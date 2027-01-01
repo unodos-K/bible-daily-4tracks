@@ -29,6 +29,7 @@ for (const mode of modes) {
   for (const surface of ['canvas', 'surface', 'soft']) {
     for (const ink of ['ink', 'muted', 'action', 'gold', 'success']) check(ink, surface);
   }
+  check('action', 'line', 3); // Journey progress track
   check('gold', 'verse');
   check('on-action', 'action');
   check('on-action', 'success');

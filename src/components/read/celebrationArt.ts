@@ -1,4 +1,4 @@
-import { createConfetti } from "./celebrationConfetti";
+import { celebrationColors, createConfetti } from "./celebrationConfetti";
 import type { celebrationLevel } from "@/lib/readingAchievements";
 
 type Level = ReturnType<typeof celebrationLevel>;
@@ -6,7 +6,7 @@ type Star = { x: number; y: number; s: number; k: number };
 const durations = [1500, 2500, 3500, 5000];
 
 // Draw in logical pixels so the still frame also works on the high-resolution PNG.
-export function createCelebrationArt(ctx: CanvasRenderingContext2D, tier: Level) {
+export function createCelebrationArt(ctx: CanvasRenderingContext2D, tier: Level, colors = celebrationColors.classic) {
   const level = tier - 1;
   let seed = 321 + level,
     scale = 1;
@@ -40,13 +40,13 @@ export function createCelebrationArt(ctx: CanvasRenderingContext2D, tier: Level)
     ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
   }
   function book(t: number, width: number, cy: number) {
-    const mint = level === 0;
+    const themed = level === 0;
     const p = ease((t - 40) / 670);
     ctx.save();
     ctx.translate(width / 2, cy + 74 + (1 - p) * 9);
     const unit = scale * (level === 3 ? 1.15 : 1) * (0.91 + 0.09 * p);
     ctx.scale(unit, unit);
-    glow(0, -18, 92, mint ? "82,228,186" : "250,178,60", 0.13);
+    glow(0, -18, 92, themed ? colors.glow : "250,178,60", 0.13);
     ctx.lineJoin = "round";
     ctx.lineCap = "round";
     function sheet(s: number, y: number, extension: number, bg: string | CanvasGradient, edge: string) {
@@ -67,7 +67,7 @@ export function createCelebrationArt(ctx: CanvasRenderingContext2D, tier: Level)
       ctx.restore();
     }
     for (const s of [-1, 1]) {
-      sheet(s, 9, 4, mint ? "#155543" : "#623a14", mint ? "#8deac2" : "#ddb36a");
+      sheet(s, 9, 4, themed ? colors.cover : "#623a14", themed ? colors.sparks[2] : "#ddb36a");
       for (let j = 7; j > 0; j -= 2) sheet(s, j, 0, "#c69e65", "#85643e");
       const g = ctx.createLinearGradient(0, 0, s * 76, 0);
       g.addColorStop(0, "#bca17b");
@@ -109,7 +109,7 @@ export function createCelebrationArt(ctx: CanvasRenderingContext2D, tier: Level)
     ctx.lineTo(22, 30);
     ctx.lineTo(18, 36);
     ctx.closePath();
-    ctx.fillStyle = mint ? "#44b993" : "#d58e34";
+    ctx.fillStyle = themed ? colors.sparks[3] : "#d58e34";
     ctx.fill();
     ctx.restore();
   }
@@ -151,14 +151,14 @@ export function createCelebrationArt(ctx: CanvasRenderingContext2D, tier: Level)
       ctx.restore();
     }
     const pulse = Math.sin(Math.PI * clamp((t - 150) / 980));
-    glow(0, 10, 75 + pulse * 45, gold ? "245,175,50" : "66,215,169", 0.1 + pulse * 0.18);
+    glow(0, 10, 75 + pulse * 45, gold ? "245,175,50" : colors.glow, 0.1 + pulse * 0.18);
     for (const s of stars) {
       const light = 0.5 + 0.5 * Math.sin(s.k + t * 0.005);
       sparkle(
         s.x,
         s.y + 6 * (1 - ease(t / 800)),
         s.s * (0.64 + 0.55 * light),
-        gold ? "#ffe0a0" : "#9bf6d6",
+        gold ? "#ffe0a0" : colors.sparks[0],
         0.35 + 0.57 * light,
       );
     }
@@ -180,7 +180,11 @@ export function playCelebration(
   if (!ctx) return;
   const fx = sky.getContext("2d");
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const art = createCelebrationArt(ctx, tier);
+  const theme = document.documentElement.dataset.uiVersion;
+  const colors = tier !== 4 && (theme === "new" || theme === "dawn")
+    ? celebrationColors[theme]
+    : celebrationColors.classic;
+  const art = createCelebrationArt(ctx, tier, colors);
   let frame = 0,
     elapsed = 0;
   let drawSky: ReturnType<typeof createConfetti> | undefined;
@@ -225,7 +229,7 @@ export function playCelebration(
   }
   function start() {
     cancelAnimationFrame(frame);
-    drawSky = fx && !reduce.matches ? createConfetti(fx, tier, art.duration) : undefined;
+    drawSky = fx && !reduce.matches ? createConfetti(fx, tier, art.duration, colors) : undefined;
     const startTime = performance.now();
     elapsed = reduce.matches ? art.duration : 0;
     resize();

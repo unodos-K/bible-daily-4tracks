@@ -44,7 +44,7 @@ export default function LandingPage() {
               <span className="block">매일 말씀을 읽고 내게 주신</span>
               <span className="block">한 구절을 암송하세요</span>
             </p>
-            <p className="text-sm text-muted">말씀읽기 & 뇌새김 말씀 암송</p>
+            <p className="text-sm text-muted">매일 말씀 읽기와 마음새김</p>
           </div>
         </div>
 

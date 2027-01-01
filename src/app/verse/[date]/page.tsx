@@ -104,15 +104,15 @@ export default function VerseDetailPage() {
                         ? 'bg-soft text-gold border border-line'
                         : 'bg-soft text-action border border-line'
                     }`}>
-                      {isMem ? '👑 암송 완료' : '📖 통독 완료'}
+                      {isMem ? '👑 마음새김 완료' : '📖 통독 완료'}
                     </div>
                   </div>
 
                   {/* 말씀 본문 영역 (UI 확대 및 여백) */}
                   <div data-v2-scripture-panel className="relative p-6 md:p-10 bg-soft text-ink flex flex-col">
-                    <Quote className="absolute top-4 left-4 md:top-6 md:left-6 text-muted w-12 h-12 md:w-16 md:h-16 -scale-x-100" />
+                    <Quote aria-hidden="true" className="mb-3 h-7 w-7 shrink-0 -scale-x-100 text-action md:h-9 md:w-9" />
                     
-                    <blockquote data-v2-scripture className="relative z-10 text-lg md:text-2xl leading-relaxed md:leading-loose font-medium italic break-words break-keep mt-6">
+                    <blockquote data-v2-scripture className="text-lg md:text-2xl leading-relaxed md:leading-loose font-medium italic break-words break-keep">
                       {displayTxt}
                     </blockquote>
                     
@@ -149,7 +149,7 @@ export default function VerseDetailPage() {
                       className="flex flex-col items-center justify-center gap-1.5 py-4 bg-canvas hover:bg-soft text-muted rounded-xl transition-all active:scale-95"
                     >
                       <Heart size={22} strokeWidth={2.5} className="text-gold" />
-                      <span className="text-xs font-bold tracking-tight">{isMem ? '다시 새김' : '마음 새김'}</span>
+                      <span className="text-xs font-bold tracking-tight">{isMem ? '다시 새김' : '마음새김'}</span>
                     </button>
                     <button
                       onClick={() => {
