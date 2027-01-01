@@ -1,6 +1,5 @@
 import { supabase } from "./supabase";
-import { getUserId, OneVerse, parseOneVerse } from "./storage";
-import type { Json } from "@/types/supabase";
+import { getUserId, type OneVerse } from "./storage";
 
 export interface FriendProfile {
   id: string;
@@ -18,7 +17,7 @@ export interface FriendFeedItem {
   day_index: number;
   read_date: string;
   completed_at: string;
-  one_verse: OneVerse; // from OneVerse type
+  one_verse: Pick<OneVerse, "reference" | "displayText" | "rawText">;
   like_count: number;
   is_liked_by_me: boolean;
   liked_by_users?: { id: string; name: string }[];
@@ -209,9 +208,9 @@ export async function getFriendsList(currentUserId?: string): Promise<FriendProf
   return Array.from(friendsMap.values());
 }
 
-export type FriendPost = Omit<FriendFeedItem, "one_verse"> & {
-  one_verse: Pick<OneVerse, "reference" | "displayText" | "rawText">;
-};
+export type FriendPost = FriendFeedItem;
+
+const sharedVerses = (ids: string[]) => supabase.rpc("friend_one_verses", { p_authors: ids });
 
 const PAGE_SIZE = 10;
 export type FeedCursor = { completed_at: string; user_id: string; day_index: number };
@@ -224,11 +223,8 @@ export async function getFriendsFeed(
 ): Promise<{ items: FriendPost[]; next: FeedCursor | null }> {
   const profiles = new Map(friends.map(friend => [friend.id, friend]));
   if (!profiles.size) return { items: [], next: null };
-  let query = supabase.from("reading_records")
-    .select("user_id,day_index,read_date,completed_at,reference:one_verse->>reference,displayText:one_verse->>displayText,rawText:one_verse->>rawText")
-    .in("user_id", Array.from(profiles.keys()))
-    .not("one_verse", "is", null)
-    .not("completed_at", "is", null);
+  let query = sharedVerses(Array.from(profiles.keys()))
+    .select("user_id,day_index,read_date,completed_at,reference,displayText,rawText");
   // Stable tie-breakers keep new arrivals from moving the next page boundary.
   if (cursor) {
     const { completed_at: time, user_id: user, day_index: day } = cursor;
@@ -278,11 +274,8 @@ export async function getFriendReferences(ids: string[]) {
   const refs: Record<string, string> = {};
   let missing = ids;
   while (missing.length) {
-    const { data, error } = await supabase.from("reading_records")
-      .select("user_id,reference:one_verse->>reference,day_index")
-      .in("user_id", missing)
-      .not("one_verse", "is", null)
-      .not("completed_at", "is", null)
+    const { data, error } = await sharedVerses(missing)
+      .select("user_id,reference,day_index")
       .order("completed_at", { ascending: false })
       .order("day_index", { ascending: false })
       .limit(365);
@@ -315,33 +308,17 @@ export async function getFriendProfile(friendId: string): Promise<FriendProfile 
   };
 }
 
-export interface FriendStats {
-  totalReadDays: number;
-  memorizedCount: number;
-}
-
 export interface FriendDetail {
   profile: FriendProfile | null;
   records: FriendFeedItem[];
-  stats: FriendStats;
 }
 
-function buildFriendStats(records: { one_verse: Json | null }[]): FriendStats {
-  return {
-    totalReadDays: records.length,
-    memorizedCount: records.filter((record) => parseOneVerse(record.one_verse)?.isMemorized).length,
-  };
-}
-
-// 상세 화면은 읽기 기록을 한 번만 가져와 One Verse 목록과 통계를 함께 구성한다.
 export async function getFriendDetail(friendId: string, currentUserId?: string): Promise<FriendDetail> {
   const myUserId = currentUserId ?? await getUserId();
   const [profile, recordsResult, likesResult] = await Promise.all([
     getFriendProfile(friendId),
-    supabase
-      .from('reading_records')
-      .select('user_id, day_index, read_date, completed_at, one_verse')
-      .eq('user_id', friendId)
+    sharedVerses([friendId])
+      .select("user_id,day_index,read_date,completed_at,reference,displayText,rawText")
       .order('completed_at', { ascending: false }),
     supabase
       .from('one_verse_likes')
@@ -350,13 +327,10 @@ export async function getFriendDetail(friendId: string, currentUserId?: string):
   ]);
 
   if (recordsResult.error || !recordsResult.data) {
-    console.error("getFriendDetail records error:", recordsResult.error);
-    return { profile, records: [], stats: { totalReadDays: 0, memorizedCount: 0 } };
+    throw recordsResult.error ?? new Error("친구의 말씀을 불러오지 못했습니다.");
   }
-  if (likesResult.error) console.error("getFriendDetail likes error:", likesResult.error);
-
+  if (likesResult.error) throw likesResult.error;
   const allRecords = recordsResult.data;
-  const stats = buildFriendStats(allRecords);
   const likesByDay = new Map<number, NonNullable<typeof likesResult.data>>();
   for (const like of likesResult.data ?? []) {
     const dayLikes = likesByDay.get(like.day_index) ?? [];
@@ -367,13 +341,12 @@ export async function getFriendDetail(friendId: string, currentUserId?: string):
   const friendName = profile?.name || '친구';
   const friendAvatar = profile?.avatar_url || '';
   const friendNickname = profile?.nickname;
-  const feedItems: FriendFeedItem[] = allRecords
-    .filter((record) => record.one_verse !== null && record.completed_at !== null)
-    .slice(0, 50)
-    .flatMap(record => {
-    const oneVerse = parseOneVerse(record.one_verse);
-    if (!oneVerse || !record.completed_at) return [];
-
+  const feedItems: FriendFeedItem[] = allRecords.map(record => {
+    const oneVerse = {
+      reference: record.reference ?? "",
+      displayText: record.displayText || record.rawText || "",
+      rawText: record.rawText ?? "",
+    };
     const recordLikes = likesByDay.get(record.day_index) ?? [];
     const isLikedByMe = myUserId ? recordLikes.some(l => l.liker_id === myUserId) : false;
     const likedByUsers = recordLikes.flatMap(l => {
@@ -400,7 +373,7 @@ export async function getFriendDetail(friendId: string, currentUserId?: string):
     };
   });
 
-  return { profile, records: feedItems, stats };
+  return { profile, records: feedItems };
 }
 
 // 5. 아멘 토글

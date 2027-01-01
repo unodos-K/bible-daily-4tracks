@@ -56,7 +56,7 @@ export default function BibleViewerPage() {
     showToast,
     headerRef,
     headerHeight,
-    isDataLoaded,
+    isDataLoaded, isAuthLoading, loadFailed, reloadReader, dayError, reloadDay,
     handleSetDay,
     handleVerseClick,
     handleConfirmVerse,
@@ -118,7 +118,7 @@ export default function BibleViewerPage() {
 
 
 
-  if (!isClient) {
+  if (!isClient || isAuthLoading) {
     return (
       <div data-v2-reader className="min-h-screen bg-canvas flex flex-col items-center justify-center gap-3 text-muted">
         <BookOpen className="animate-pulse w-8 h-8" />
@@ -127,8 +127,15 @@ export default function BibleViewerPage() {
     );
   }
 
-  // 스켈레톤 UI (로딩 중)
-  if (!isDataLoaded) {
+  if (loadFailed && authUser) {
+    return (
+      <div role="alert" className="flex min-h-[60dvh] flex-col items-center justify-center gap-4 px-6 text-ink">
+        <p>통독 기록을 불러오지 못했습니다.</p>
+        <button className="min-h-11 rounded-xl bg-action px-5 text-on-action" onClick={reloadReader}>다시 시도</button>
+      </div>
+    );
+  }
+  if (!isDataLoaded && authUser) {
     return (
       <div data-v2-reader className="w-full min-h-screen bg-canvas flex justify-center pb-20">
         <div className="w-full max-w-2xl bg-surface min-h-screen shadow-sm flex flex-col relative pb-32">
@@ -188,45 +195,6 @@ export default function BibleViewerPage() {
   }
 
 
-
-  // 스켈레톤 UI (로딩 중)
-  if (!isDataLoaded) {
-    return (
-      <div className="w-full min-h-screen bg-canvas flex justify-center pb-20">
-        <div className="w-full max-w-2xl bg-surface min-h-screen shadow-sm flex flex-col relative pb-32">
-          {/* Header Skeleton */}
-          <div className="sticky top-0 z-40 bg-canvas backdrop-blur border-b border-line flex flex-col pt-6 pb-2 px-6">
-            <div className="flex items-center gap-2">
-              <div className="w-16 h-8 bg-soft rounded animate-pulse"></div>
-            </div>
-          </div>
-          
-          {/* Content Skeleton */}
-          <div className="flex-1 p-6 space-y-12">
-            {[1, 2].map((i) => (
-              <div key={i} className="space-y-6">
-                {/* Track Title Skeleton */}
-                <div className="w-24 h-6 bg-soft rounded animate-pulse"></div>
-                {/* Verses Skeleton */}
-                <div className="space-y-4">
-                  {[1, 2, 3].map((v) => (
-                    <div key={v} className="flex gap-4">
-                      <div className="w-4 h-4 mt-1 bg-soft rounded-full shrink-0 animate-pulse"></div>
-                      <div className="flex-1 space-y-2">
-                        <div className="w-full h-5 bg-soft rounded animate-pulse"></div>
-                        <div className="w-5/6 h-5 bg-soft rounded animate-pulse"></div>
-                        {v === 1 && <div className="w-2/3 h-5 bg-soft rounded animate-pulse"></div>}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   if (isReadingTextLoading || (readingData && readingData.dayIndex !== dayIndex)) {
     return (
@@ -307,6 +275,12 @@ export default function BibleViewerPage() {
           />
         )}
 
+        {dayError && (
+          <div role="alert" className="flex shrink-0 items-center justify-between gap-2 bg-soft px-4 text-sm text-ink">
+            <p>One Verse 또는 Mark를 불러오지 못했습니다.</p>
+            <button type="button" onClick={reloadDay} className="min-h-11 shrink-0 font-bold text-action">다시 시도</button>
+          </div>
+        )}
         <BibleContent
           readingData={readingData}
           showToast={showToast}

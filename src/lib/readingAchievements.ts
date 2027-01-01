@@ -1,10 +1,10 @@
+import { kstDay } from "./kst";
 import { filterVersesForTrack, getAllSchedules } from "./bible";
 import { loadChunkedBibleText } from "./chunkedBibleText";
 import type { ReadRecordsMap } from "./storage";
 
 const STREAK_DAYS = new Set([3, 7, 14, 30, 50, 100, 150, 200, 250, 300, 365]);
 const count = (n: number) => n.toLocaleString("ko-KR");
-const kstDay = (ms: number) => Math.floor((ms + 9 * 3600000) / 86400000);
 
 type Book = { name: string; chapters: number; verses: number; days: Set<number>; byDay: Map<number, number> };
 

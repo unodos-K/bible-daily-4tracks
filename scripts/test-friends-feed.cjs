@@ -37,7 +37,7 @@ let failFeed = false;
 const supabase = createClient("https://example.org", "mock", {
   auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   global: {
-    fetch: async (url) => {
+    fetch: async (url, init) => {
       const { pathname, searchParams: q } = new URL(url);
       requests.push(q);
       if (failFeed) return Response.json({ message: "offline" }, { status: 400 });
@@ -46,6 +46,8 @@ const supabase = createClient("https://example.org", "mock", {
           { author_id: "a", day_index: 95, liker_id: "other", profiles: { nickname: "방문자" } },
           { author_id: "b", day_index: 94, liker_id: "me", profiles: null },
         ]);
+      assert(pathname.endsWith("/rpc/friend_one_verses"), "friends must never request private rows");
+      q.set("authors", JSON.parse(init.body).p_authors.join(","));
       if (q.get("limit") === "365") return Response.json([]);
       return Response.json(q.has("or") ? rows.slice(10) : rows);
     },
@@ -132,9 +134,9 @@ async function run() {
   assert.equal(all("blockquote").length, 10);
   assert.match(all("blockquote")[0].textContent, /마지막 글자/);
   assert.match(all("blockquote")[1].textContent, /말씀 1/);
-  assert.equal(requests[0].get("user_id"), "in.(a,b,c)");
+  assert.equal(requests[0].get("authors"), "a,b,c");
   assert.equal(requests[0].get("order"), "completed_at.desc,user_id.desc,day_index.desc");
-  assert.equal(requests[0].get("completed_at"), "not.is.null");
+  assert.equal(requests[0].get("select"), "user_id,day_index,read_date,completed_at,reference,displayText,rawText");
   assert.doesNotMatch(requests[0].get("select"), /memo|,one_verse(,|$)/);
   assert.equal(searchCount, 0);
   assert.equal(all("article a")[0].getAttribute("href"), "/friend/a");
@@ -157,7 +159,7 @@ async function run() {
   await click("내 친구");
   assert.equal(all("li").length, 3);
   assert.match(all("li")[0].textContent, /시편 95편/);
-  assert.match(all("li")[2].textContent, /아직/);
+  assert.match(all("li")[2].textContent, /공개된 One Verse가 없습니다/);
   await click("친구 추가 및 받은 요청");
   assert.ok(document.querySelector("dialog").open);
   const input = document.querySelector("input");

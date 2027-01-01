@@ -1,3 +1,5 @@
+import { DAY_MS as dayMs, kstDay } from "./kst";
+
 export type Journey = {
   id: string | null;
   start: string;
@@ -11,8 +13,7 @@ export type Journey = {
   history: number;
 };
 
-const dayMs = 86400000;
-const calendarDay = (stamp: string) => Math.floor((Date.parse(stamp) + 9 * 3600000) / dayMs);
+const calendarDay = (stamp: string) => kstDay(Date.parse(stamp));
 const asDate = (day: number) => new Date(day * dayMs).toISOString().slice(0, 10).replace(/-/g, ".");
 export const kstDate = (stamp: string) => asDate(calendarDay(stamp));
 export const plannedEnd = (start: string) => asDate(calendarDay(start) + 364);

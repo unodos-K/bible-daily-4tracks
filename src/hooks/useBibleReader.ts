@@ -1,3 +1,4 @@
+import { kstIsoDate } from "@/lib/kst";
 import { useState, useEffect, useRef } from "react";
 import { 
   ReadingSettings, ReadRecordsMap, OneVerse, OneVerseCandidate, ShareableOneVerseRecord,
@@ -23,9 +24,15 @@ function syncReaderDay(day: number) {
 
 export function useBibleReader() {
   const [isClient, setIsClient] = useState(false);
-  const [isDataLoaded, setIsDataLoaded] = useState(false);
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const [verseError, setVerseError] = useState(false);
+  const [markError, setMarkError] = useState(false);
+  const [retryDay, setRetryDay] = useState(0);
   const { authUser, isAuthLoading } = useAuth();
   const readerUserId = authUser?.id;
+  const isDataLoaded = !!readerUserId && loadedFor === readerUserId && !isAuthLoading;
   const [settings, setSettings] = useState<ReadingSettings | null>(null);
   const [records, setRecords] = useState<ReadRecordsMap>({});
   
@@ -120,36 +127,22 @@ export function useBibleReader() {
   }, []);
 
   useEffect(() => {
-    if (isAuthLoading) return;
+    setLoadedFor(null);
+    setLoadFailed(false);
+    setConfirmedVerse(null);
+    setSelectedRecordToShare(null);
+    if (isAuthLoading || !readerUserId) return;
     let isActive = true;
-
     const loadReader = async () => {
-      let currentRecords: ReadRecordsMap = {};
-      let currentSettings: ReadingSettings | null = null;
-      
-      if (readerUserId) {
-        try {
-          currentSettings = await fetchReadingSettings(readerUserId);
-          currentRecords = await fetchReadRecords(readerUserId);
-        } catch (error) {
-          console.error("Failed to load user data due to network error", error);
-          showToast("데이터를 불러오는데 실패했습니다. 네트워크 상태를 확인해주세요.");
-          return;
-        }
+      let currentSettings = await fetchReadingSettings(readerUserId);
+      if (!isActive) return;
+      if (!currentSettings?.hasStarted) {
+        await saveReadingSettings(kstIsoDate(), readerUserId);
+        if (!isActive) return;
+        currentSettings = await fetchReadingSettings(readerUserId);
+        if (!currentSettings) throw new Error("READING_SETTINGS_UNAVAILABLE");
       }
-      
-      if (!currentSettings || !currentSettings.hasStarted) {
-        const dateObj = new Date();
-        const todayStr = `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, '0')}-${String(dateObj.getDate()).padStart(2, '0')}`;
-        if (readerUserId) await saveReadingSettings(todayStr, readerUserId);
-        currentSettings = {
-          startDate: todayStr,
-          currentDay: 1,
-          hasStarted: true
-        };
-        currentRecords = {};
-      }
-      
+      const currentRecords = await fetchReadRecords(readerUserId);
       if (!isActive) return;
       setSettings(currentSettings);
       setRecords(currentRecords);
@@ -160,11 +153,13 @@ export function useBibleReader() {
         ? Math.min(requestedDay, maxAllowed)
         : getResumeDay(readerUserId, currentSettings, currentRecords) ?? maxAllowed;
       setDayIndex(initialDay);
-      setIsDataLoaded(true);
+      setLoadedFor(readerUserId);
       if (readerUserId) syncReaderDay(initialDay);
     };
 
-    void loadReader();
+    void loadReader().catch(() => {
+      if (isActive) setLoadFailed(true);
+    });
 
     const handleRecordsUpdated = async () => {
       // The selection handler refreshes once itself to compare the two saved snapshots.
@@ -177,11 +172,12 @@ export function useBibleReader() {
       isActive = false;
       window.removeEventListener('records_updated', handleRecordsUpdated);
     };
-  }, [readerUserId, isAuthLoading]);
+  }, [readerUserId, isAuthLoading, retry]);
 
   useEffect(() => {
     let isActive = true;
     setOneVerseCandidates(null);
+    setMarkError(false);
     if (!readerUserId || !isDataLoaded) return;
 
     // Wait only for writes to this Day if the reader leaves and returns mid-save.
@@ -196,13 +192,13 @@ export function useBibleReader() {
         const candidates = await fetchOneVerseCandidates(dayIndex, readerUserId);
         if (isActive) setOneVerseCandidates(candidates);
       } catch {
-        if (isActive) showToast("마킹한 구절을 불러오지 못했습니다.");
+        if (isActive) setMarkError(true);
       }
     };
     void loadMarks();
 
     return () => { isActive = false; };
-  }, [readerUserId, dayIndex, isDataLoaded]);
+  }, [readerUserId, dayIndex, isDataLoaded, retryDay]);
 
   useEffect(() => {
     let isActive = true;
@@ -229,6 +225,7 @@ export function useBibleReader() {
   useEffect(() => {
     let isActive = true;
     setIsVerseLoaded(false);
+    setVerseError(false);
 
     if (!readerUserId || !isDataLoaded) {
       setConfirmedVerse(null);
@@ -247,12 +244,12 @@ export function useBibleReader() {
         console.error("Failed to restore One Verse:", error);
         if (isActive) {
           setConfirmedVerse(null);
-          showToast("오늘의 One Verse를 불러오지 못했습니다.");
+          setVerseError(true);
         }
       });
 
     return () => { isActive = false; };
-  }, [readerUserId, dayIndex, isDataLoaded]);
+  }, [readerUserId, dayIndex, isDataLoaded, retryDay]);
 
   const handleVerseClick = async (trackType: string, book: string, chapter: number, verse: number, rawText: string, displayText: string, chunks: string[]) => {
     if (selectionLock.current) return;
@@ -458,7 +455,10 @@ export function useBibleReader() {
     showToast,
     headerRef,
     headerHeight,
-    isDataLoaded,
+    isDataLoaded, isAuthLoading, loadFailed,
+    reloadReader: () => setRetry(n => n + 1),
+    dayError: verseError || markError,
+    reloadDay: () => setRetryDay(n => n + 1),
     handleSetDay,
     handleVerseClick,
     handleToggleCandidate,

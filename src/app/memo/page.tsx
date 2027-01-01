@@ -68,6 +68,7 @@ function MemoEditor({ userId, dayIndex }: { userId: string; dayIndex: number }) 
   const [activeSection, setActiveSection] = useState<MemoSection | null>(null);
   const [isDirty, setIsDirty] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [retry, setRetry] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [copyMessage, setCopyMessage] = useState<string | null>(null);
@@ -79,6 +80,8 @@ function MemoEditor({ userId, dayIndex }: { userId: string; dayIndex: number }) 
   const copyMessageTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    setIsLoading(true);
+    setErrorMessage(null);
     let cancelled = false;
     async function loadRecord() {
       try {
@@ -115,7 +118,7 @@ function MemoEditor({ userId, dayIndex }: { userId: string; dayIndex: number }) 
     }
     void loadRecord();
     return () => { cancelled = true; };
-  }, [userId, dayIndex]);
+  }, [userId, dayIndex, retry]);
 
   // Flush the raw active field after each edit, before mobile browsers can suspend timers.
   useLayoutEffect(() => {
@@ -147,15 +150,16 @@ function MemoEditor({ userId, dayIndex }: { userId: string; dayIndex: number }) 
   if (isLoading) return <LoadingMemo />;
   if (!record) return <div data-v2-memo className="p-6">
     <p role="alert">{errorMessage}</p>
+    <button className="mr-5 min-h-11 font-bold text-action" onClick={() => setRetry(n => n + 1)}>다시 시도</button>
     <button className="min-h-11" onClick={() => router.back()}>돌아가기</button>
   </div>;
 
   const verse = record.oneVerse;
   const verseText = verse.displayText || verse.rawText;
   const verseRef = formatReference(verse.book, verse.chapter, verse.verse);
-  const formattedDate = verse.memoUpdatedAt
-    ? new Date(verse.memoUpdatedAt).toLocaleDateString("ko-KR", { year: "numeric", month: "2-digit", day: "2-digit" }).replace(/\. /g, ".").replace(/\.$/, "")
-    : new Date().toLocaleDateString("ko-KR", { year: "numeric", month: "2-digit", day: "2-digit" }).replace(/\. /g, ".").replace(/\.$/, "");
+  const formattedDate = new Date(verse.memoUpdatedAt ?? Date.now())
+    .toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" })
+    .replace(/\. /g, ".").replace(/\.$/, "");
 
   const buildMemoData = (): MemoData => ({
     ...memoData,

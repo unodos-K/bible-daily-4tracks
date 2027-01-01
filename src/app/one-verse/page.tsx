@@ -1,5 +1,6 @@
 "use client";
 
+import { kstIsoDate } from "@/lib/kst";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CalendarDays, ChevronLeft, List, Search, X } from "lucide-react";
@@ -106,7 +107,7 @@ function Collection({ user }: { user: AuthUser }) {
             <button type="button" className={`${iconButton} ml-auto`} aria-label={search ? "검색 닫기" : "말씀 검색"} onClick={() => changeView(search ? "" : "?view=search")}>
               {search ? <X size={21} /> : <Search size={21} />}
             </button>
-            <button type="button" className={iconButton} aria-label={month ? "전체 목록" : "달력 보기"} onClick={() => changeView(month ? "" : `?month=${monthKey(new Date())}`)}>
+            <button type="button" className={iconButton} aria-label={month ? "전체 목록" : "달력 보기"} onClick={() => changeView(month ? "" : `?month=${kstIsoDate().slice(0, 7)}`)}>
               {month ? <List size={21} /> : <CalendarDays size={21} />}
             </button>
           </>}

@@ -74,6 +74,43 @@ try {
       "utf8",
     ),
   );
+  await db.exec(`ALTER TABLE reading_records ENABLE ROW LEVEL SECURITY;
+    CREATE POLICY "Anyone can view read records" ON reading_records FOR SELECT USING (true);
+    CREATE POLICY owner_update ON reading_records FOR UPDATE USING (user_id=auth.uid());
+    GRANT SELECT ON reading_records TO anon;`);
+  await db.exec(await readFile(new URL("../supabase/migrations/20270101000300_private_reading_records.sql", import.meta.url), "utf8"));
+  await db.exec(await readFile(new URL("../supabase/migrations/20270101000400_consistent_reading_stats.sql", import.meta.url), "utf8"));
+  const stats = await sql("SELECT journey_private.journey_summary($1::jsonb) v", {
+    records: [
+      {one_verse:{memo:{application:[{checked:false,text:"  "}],prayer:"  "}}},
+      {one_verse:{memo:{application:[{checked:true,text:"기도"}]},isMemorized:true}},
+      {one_verse:{memo:"  "}}, {one_verse:{memo:{thanks:"감사"}}},
+    ], marks:[],history:[],likes:[],
+  });
+  assert.equal(stats.memos,2);
+  assert.equal(stats.memory,1);
+  const shared = async () => (await db.query("SELECT * FROM friend_one_verses(ARRAY[$1::uuid])", [user])).rows;
+  await as(friend, "anon");
+  await assert.rejects(shared(), /permission denied/);
+  await assert.rejects(db.query("SELECT one_verse FROM reading_records"), /permission denied/);
+  await as(friend);
+  assert.deepEqual(await shared(), []);
+  await db.exec("RESET ROLE");
+  await db.query("INSERT INTO friendships(user_id,friend_id,status) VALUES($1,$2,'accepted'),($2,$1,'pending')",[friend,user]);
+  await as(friend);
+  assert.deepEqual(await shared(), []);
+  await db.exec("RESET ROLE; UPDATE friendships SET status='accepted';");
+  await db.query("INSERT INTO notifications(recipient_id,actor_id,type,event_key) VALUES ($1,$2,'memorization_completed','private-test'),($1,$2,'one_verse_completed','public-test')",[friend,user]);
+  await as(friend);
+  assert.deepEqual((await db.query("SELECT type FROM notifications")).rows,[{type:"one_verse_completed"}]);
+  assert.equal((await db.query("SELECT * FROM reading_records")).rows.length, 0);
+  const visible = await shared();
+  assert.deepEqual(visible.map(v=>v.reference), [verse.reference]);
+  assert.deepEqual(Object.keys(visible[0]).sort(), ["completed_at","day_index","displayText","rawText","read_date","reference","user_id"]);
+  assert.ok(!JSON.stringify(visible).includes("private"));
+  await as(user);
+  assert.equal((await db.query("SELECT one_verse FROM reading_records")).rows[0].one_verse.memo.prayer, "private");
+  await db.exec("RESET ROLE");
   await db.exec(`CREATE FUNCTION fail_update() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'INTENTIONAL'; END $$;
     CREATE TRIGGER fail_update BEFORE UPDATE ON reading_settings FOR EACH ROW EXECUTE FUNCTION fail_update();`);
   await as(user);
@@ -98,6 +135,7 @@ try {
   await assert.rejects(remove(next), /JOURNEY_NOT_FOUND/);
   await assert.rejects(select(1, a), /STALE_JOURNEY/);
   await as(friend);
+  assert.deepEqual(await shared(), [], "no archived records shared");
   await assert.rejects(list(), /AUTH_REQUIRED/);
   assert.deepEqual(await list(friend), []);
   await assert.rejects(items(past.id, friend), /JOURNEY_NOT_FOUND/);

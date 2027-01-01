@@ -3,9 +3,10 @@ import NotificationBell from '@/components/notifications/NotificationBell';
 
 import React from "react";
 import Link from "next/link";
-import { AlertCircle, ArrowRight, BookHeart, BookMarked, BookOpen, BookOpenText, CalendarDays, CheckCircle2, ChevronDown, ChevronRight, Footprints, Heart, History, Pin, Settings } from "lucide-react";
+import { AlertCircle, BookHeart, BookMarked, BookOpen, BookOpenText, CalendarDays, CheckCircle2, ChevronDown, ChevronRight, Footprints, Heart, History, Pin, Settings } from "lucide-react";
 import { useHomeDashboard } from "@/hooks/useHomeDashboard";
 import { calculateDaysSince, clampReadingDay } from "@/hooks/bible-reader/dayUtils";
+import { verseStats } from "@/lib/verseStats";
 import { period } from "@/lib/journey";
 import { getReadingProgress } from "@/lib/readingRecords";
 import ScheduleBottomSheet from "@/components/home/ScheduleBottomSheet";
@@ -84,30 +85,6 @@ function getLatestOneVerseRecord(oneVerseRecords: OneVerseRecordsMap) {
   })[0] ?? null;
 }
 
-function hasMemo(value: unknown) {
-  if (!value) return false;
-  if (typeof value === "string") return value.trim().length > 0;
-  if (typeof value !== "object") return false;
-  return Object.values(value as Record<string, unknown>).some((entry) => {
-    if (Array.isArray(entry)) return entry.length > 0;
-    return typeof entry === "string" ? entry.trim().length > 0 : Boolean(entry);
-  });
-}
-
-function countFootprints(oneVerseRecords: OneVerseRecordsMap) {
-  return Object.values(oneVerseRecords).filter((record) => hasMemo(record.oneVerse.memo)).length;
-}
-
-function getIncompletePastReadings(oneVerseRecords: OneVerseRecordsMap, currentDay: number) {
-  return Object.values(oneVerseRecords)
-    .filter((record) => (
-      record.dayIndex < currentDay &&
-      record.completedAt === null &&
-      Boolean(record.readDate || record.oneVerse)
-    ))
-    .sort((a, b) => a.dayIndex - b.dayIndex);
-}
-
 function getTodayStatus(isTodayRead: boolean, pastMissedDays: number) {
   if (isTodayRead) {
     return {
@@ -154,7 +131,6 @@ function DashboardSkeleton() {
 
 export default function HomePage() {
   const {
-    router,
     settings,
     records,
     oneVerseRecords,
@@ -162,7 +138,7 @@ export default function HomePage() {
     lastReadingDay: resumeDay,
     isScheduleSheetOpen,
     setIsScheduleSheetOpen,
-    isLoading,
+    isLoading, failed, hasSnapshot, reload,
     targetDayRef
   } = useHomeDashboard();
 
@@ -192,15 +168,11 @@ export default function HomePage() {
     return <SplashScreen onFinish={() => setShowSplash(false)} />;
   }
 
-  const { totalReadDays, achievementRate, memorizedCount } = getReadingProgress(records);
+  const { totalReadDays, achievementRate } = getReadingProgress(records);
   const daysSince = settings ? clampReadingDay(calculateDaysSince(settings.startDate)) : 1;
   const latestOneVerseRecord = getLatestOneVerseRecord(oneVerseRecords);
   const latestOneVerse = latestOneVerseRecord?.oneVerse ?? null;
-  const footprintCount = countFootprints(oneVerseRecords);
-  const incompletePastReadings = getIncompletePastReadings(oneVerseRecords, daysSince);
-  const visibleIncompleteReadings = incompletePastReadings.slice(0, 3);
-  const hiddenIncompleteCount = Math.max(0, incompletePastReadings.length - visibleIncompleteReadings.length);
-  
+  const { footprintCount, memorizedCount } = verseStats(Object.values(oneVerseRecords));
   const isTodayRead = !!(records[daysSince]?.completedAt || records[daysSince]?.readDate);
   let pastMissedDays = 0;
   for (let d = 1; d < daysSince; d++) {
@@ -212,6 +184,7 @@ export default function HomePage() {
   const todayStatus = getTodayStatus(isTodayRead, pastMissedDays);
   const TodayStatusIcon = todayStatus.icon;
   const formattedToday = new Date().toLocaleDateString("ko-KR", {
+    timeZone: "Asia/Seoul",
     month: "long",
     day: "numeric",
     weekday: "long",
@@ -221,7 +194,13 @@ export default function HomePage() {
     <div data-v2-home className="w-full min-h-full flex flex-col items-center bg-transparent pb-10">
       <div className="w-full max-w-xl flex flex-col">
         <main className="flex flex-col gap-6 px-6 pb-6 pt-5">
-          {isLoading ? (
+          {failed && (
+            <div role="alert" className="rounded-xl bg-soft px-4 py-3 text-sm text-ink">
+              <p>{hasSnapshot ? "최근에 불러온 기록을 표시하고 있습니다." : "통독 기록을 불러오지 못했습니다."}</p>
+              <button type="button" className="min-h-11 font-bold text-action" onClick={reload}>다시 시도</button>
+            </div>
+          )}
+          {failed && !hasSnapshot ? null : isLoading ? (
             <DashboardSkeleton />
           ) : (
             <>
@@ -311,7 +290,7 @@ export default function HomePage() {
                     <p className="text-lg font-black text-ink">{footprintCount}</p>
                   </div>
                   <div className="space-y-1 px-2">
-                    <p className="flex items-center justify-center gap-1 text-xs font-bold text-muted"><Heart size={14} />암송</p>
+                    <p className="flex items-center justify-center gap-1 text-xs font-bold text-muted"><Heart size={14} />마음새김</p>
                     <p className="text-lg font-black text-ink">{memorizedCount}절</p>
                   </div>
                   <div className="space-y-1 px-2">
@@ -320,46 +299,6 @@ export default function HomePage() {
                   </div>
                 </div>
 
-                {incompletePastReadings.length > 0 && (
-                  <div data-v2-home-incomplete className="space-y-3 border-t border-line pt-4">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0 space-y-1">
-                        <p className="break-keep text-sm font-bold text-ink">
-                          완료하지 않은 읽기가 {incompletePastReadings.length}일 있어요
-                        </p>
-                        <p className="break-keep text-xs leading-relaxed text-muted">
-                          읽던 Day로 돌아가 마지막 완료만 확인할 수 있어요.
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => router.push(`/read?day=${incompletePastReadings[0].dayIndex}`)}
-                        className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg border border-line bg-soft px-3 text-xs font-bold text-ink transition-colors hover:bg-line"
-                      >
-                        이어 확인하기
-                        <ArrowRight size={14} />
-                      </button>
-                    </div>
-
-                    <div className="flex flex-wrap gap-1.5">
-                      {visibleIncompleteReadings.map((record) => (
-                        <button
-                          key={record.dayIndex}
-                          type="button"
-                          onClick={() => router.push(`/read?day=${record.dayIndex}`)}
-                          className="min-h-9 rounded-md bg-soft px-2.5 text-sm font-bold text-ink transition-colors hover:bg-line"
-                        >
-                          Day {record.dayIndex}
-                        </button>
-                      ))}
-                      {hiddenIncompleteCount > 0 && (
-                        <span className="inline-flex min-h-9 items-center rounded-md bg-soft px-2.5 text-sm font-bold text-muted">
-                          외 {hiddenIncompleteCount}일
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                )}
               </section>
 
               <div className="space-y-3">

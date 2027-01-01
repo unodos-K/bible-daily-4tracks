@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
-  ArrowRight, BookMarked, CalendarDays, ChevronDown,
+  History, ArrowRight, BookMarked, CalendarDays, ChevronDown,
   Footprints, Heart, Highlighter, Settings, Smartphone, Users,
 } from "lucide-react";
 import GuideFrame from "./GuideFrame";
@@ -9,12 +9,22 @@ import GuideFrame from "./GuideFrame";
 export const metadata: Metadata = { title: "사용 가이드 | One Verse" };
 
 const steps = [
-  ["오늘의 말씀을 읽어요", "홈에서 ‘오늘 본문 읽기’를 눌러 오늘의 분량을 열어 보세요."],
+  ["오늘의 말씀을 읽어요", "홈에서 ‘오늘 본문 읽기’를 누르세요. 하루의 기준은 한국 시간 자정이에요."],
   ["한 구절을 골라요", "기억하고 싶은 구절을 누르면 ‘One Verse 지정’과 ‘Mark’가 나타나요."],
   ["통독을 완료해요", "‘One Verse 지정’을 누르면 구절이 저장되고 그날의 통독이 완료돼요."],
 ];
 
 const questions = [
+  {
+    icon: History,
+    title: "이전 통독 기록을 보거나 새로 시작하려면 어떻게 하나요?",
+    answer: [
+      "홈의 ‘나의 통독 여정’에서 ‘동행의 기록’을 누르세요. 기간을 선택하면 성경별 진도와 One Verse, Mark, 마음새김, 발자국을 볼 수 있어요. 교체하거나 해제한 구절도 여기에서 확인할 수 있어요.",
+      "설정에서 ‘새로운 통독 시작하기’를 누르면 한국 시간으로 오늘부터 Day 1이 시작돼요. 작성 중인 발자국은 먼저 저장해 주세요. 이전 통독은 읽기 전용으로 보관되며 다시 이어서 읽을 수 없어요. 활동이 없는 기간은 보관하지 않아요.",
+      "지난 기간의 더보기 메뉴에서 해당 기간의 기록을 삭제할 수 있어요. 해당 기간의 활동과 관련 알림은 복구할 수 없으며 현재 통독은 그대로 유지돼요.",
+    ],
+    link: ["/journey", "동행의 기록 보기"],
+  },
   {
     icon: Highlighter,
     title: "Mark와 One Verse는 어떻게 다른가요?",
@@ -37,7 +47,7 @@ const questions = [
     title: "선택한 구절을 바꿀 수 있나요?",
     answer: [
       "같은 Day의 다른 구절을 누르고 ‘One Verse 변경’을 선택하세요. 두 구절을 비교한 뒤 ‘변경하기’를 누르면 돼요.",
-      "기존 구절의 발자국과 마음새김 기록은 새 구절로 옮겨지지 않아요. 지정만 해제해도 그날의 통독 완료 기록은 남아요.",
+      "기존 구절의 발자국과 마음새김 기록은 ‘동행의 기록’의 ‘교체·해제한 말씀’에 보관돼요. 지정만 해제해도 그날의 통독 완료 기록은 남아요.",
     ],
   },
   {
@@ -66,7 +76,7 @@ const questions = [
     title: "친구와 어떻게 말씀을 나누나요?",
     answer: [
       "친구 탭 오른쪽 위의 친구 추가 아이콘을 누르세요. 닉네임으로 친구를 검색해 요청을 보내거나 ‘받은 요청’에서 수락할 수 있어요.",
-      "친구가 되면 ‘말씀 피드’에서 서로 고른 구절을 볼 수 있어요. 공감하는 말씀에 ‘아멘’을 눌러 보세요.",
+      "서로 친구가 되면 ‘말씀 피드’에서 현재 통독 중 완료한 날의 One Verse를 볼 수 있어요. 발자국, Mark, 마음새김 기록은 친구에게 공개되지 않아요. 공감하는 말씀에 ‘아멘’을 눌러 보세요.",
     ],
     link: ["/friends", "친구 탭 열기"],
   },

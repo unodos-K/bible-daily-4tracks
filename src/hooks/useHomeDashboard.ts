@@ -1,94 +1,79 @@
-import { useState, useEffect, useRef, useCallback } from "react";
-import { useRouter } from "next/navigation";
-import { 
-  ReadingSettings, 
-  ReadRecordsMap, 
-  fetchReadingSettings, 
-  fetchReadRecords,
-  fetchOneVerseRecords,
-  OneVerseRecordsMap,
-} from "@/lib/storage";
+import { useState, useEffect, useRef } from "react";
+import { fetchReadingSettings, fetchReadingSnapshot, type ReadingSettings,
+  type ReadRecordsMap, type OneVerseRecordsMap } from "@/lib/storage";
 import { useAuth } from "@/components/AuthProvider";
 import { getResumeDay } from "@/hooks/bible-reader/dayUtils";
 
+type Dashboard = {
+  owner: string;
+  settings: ReadingSettings | null;
+  records: ReadRecordsMap;
+  oneVerseRecords: OneVerseRecordsMap;
+  lastReadingDay: number | null;
+};
+
 export function useHomeDashboard() {
-  const router = useRouter();
-  
-  const [settings, setSettings] = useState<ReadingSettings | null>(null);
-  const [records, setRecords] = useState<ReadRecordsMap>({});
-  const [oneVerseRecords, setOneVerseRecords] = useState<OneVerseRecordsMap>({});
   const { authUser, isAuthLoading } = useAuth();
-  const [isClient, setIsClient] = useState(false);
-  const [lastReadingDay, setLastReadingDay] = useState<number | null>(null);
+  const id = authUser?.id;
+  const [snapshot, setSnapshot] = useState<Dashboard | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
   const [isScheduleSheetOpen, setIsScheduleSheetOpen] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
   const targetDayRef = useRef<HTMLDivElement>(null);
 
-  const clearDashboard = useCallback(() => {
-    setSettings(null);
-    setRecords({});
-    setOneVerseRecords({});
-    setLastReadingDay(null);
-  }, []);
-
-  const loadDashboard = useCallback(async (showLoading = true) => {
-    if (showLoading) setIsLoading(true);
-
-    if (authUser) {
-      const s = await fetchReadingSettings(authUser.id);
-      if (s && s.hasStarted) {
-        setSettings(s);
-        const [r, oneVerseR] = await Promise.all([
-          fetchReadRecords(authUser.id),
-          fetchOneVerseRecords(authUser.id),
-        ]);
-        setRecords(r);
-        setOneVerseRecords(oneVerseR);
-        setLastReadingDay(getResumeDay(authUser.id, s, r));
-      } else {
-        clearDashboard();
+  useEffect(() => {
+    setFailed(false);
+    if (!id || isAuthLoading) {
+      setSnapshot(null);
+      return;
+    }
+    const owner = id;
+    let version = 0;
+    async function refresh() {
+      const current = ++version;
+      try {
+        const settings = await fetchReadingSettings(owner);
+        if (version !== current) return;
+        const { records, oneVerseRecords } = settings?.hasStarted
+          ? await fetchReadingSnapshot(owner)
+          : { records: {}, oneVerseRecords: {} };
+        if (version !== current) return;
+        setSnapshot({ owner, settings, records, oneVerseRecords,
+          lastReadingDay: getResumeDay(owner, settings, records) });
+        setFailed(false);
+      } catch {
+        if (version === current) setFailed(true);
       }
-    } else {
-      clearDashboard();
     }
-
-    setIsLoading(false);
-  }, [authUser, clearDashboard]);
-
-  useEffect(() => {
-    setIsClient(true);
-    if (isAuthLoading) return;
-    void loadDashboard();
-  }, [isAuthLoading, loadDashboard]);
-
-  useEffect(() => {
-    if (isAuthLoading) return;
-    const handleRecordsUpdated = () => {
-      void loadDashboard(false);
+    void refresh();
+    window.addEventListener("records_updated", refresh);
+    window.addEventListener("online", refresh);
+    return () => {
+      version++;
+      window.removeEventListener("records_updated", refresh);
+      window.removeEventListener("online", refresh);
     };
-    window.addEventListener('records_updated', handleRecordsUpdated);
-    return () => window.removeEventListener('records_updated', handleRecordsUpdated);
-  }, [isAuthLoading, loadDashboard]);
+  }, [id, isAuthLoading, retry]);
 
   useEffect(() => {
-    if (isScheduleSheetOpen && targetDayRef.current) {
-      setTimeout(() => {
-        targetDayRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-      }, 100);
-    }
+    if (!isScheduleSheetOpen) return;
+    const timer = setTimeout(() => {
+      targetDayRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 100);
+    return () => clearTimeout(timer);
   }, [isScheduleSheetOpen]);
 
+  const data = snapshot?.owner === id ? snapshot : null;
   return {
-    router,
-    settings,
-    records,
-    oneVerseRecords,
     authUser,
-    isClient,
-    lastReadingDay,
-    isScheduleSheetOpen,
-    setIsScheduleSheetOpen,
-    isLoading,
-    targetDayRef
+    settings: data?.settings ?? null,
+    records: data?.records ?? {},
+    oneVerseRecords: data?.oneVerseRecords ?? {},
+    lastReadingDay: data?.lastReadingDay ?? null,
+    isLoading: isAuthLoading || (!!id && !data && !failed),
+    failed,
+    hasSnapshot: !!data,
+    reload: () => setRetry(n => n + 1),
+    isScheduleSheetOpen, setIsScheduleSheetOpen, targetDayRef,
   };
 }

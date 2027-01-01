@@ -15,7 +15,7 @@ export default function MiniScheduleWidget({ daysSince, setIsScheduleSheetOpen }
         <div className="flex items-center gap-2">
           <CalendarDays size={18} className="text-sky-500" />
           <span className="font-bold text-stone-700 dark:text-stone-300">
-            {new Date().toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' })}
+            {new Date().toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', weekday: 'short' })}
           </span>
         </div>
         <span className="text-xs font-bold bg-sky-100 dark:bg-sky-900/40 text-sky-700 dark:text-sky-400 px-2 py-1 rounded-md">

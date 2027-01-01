@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { BookOpen, ChevronLeft, Footprints, Loader2, Heart, Sparkles } from "lucide-react";
+import { BookOpen, ChevronLeft, Loader2, Sparkles } from "lucide-react";
 import { getFriendDetail, toggleLike, FriendFeedItem, FriendProfile } from "@/lib/social";
 import LikeButton from "@/components/friends/LikeButton";
 import { useAuth } from "@/components/AuthProvider";
@@ -15,7 +15,6 @@ export default function FriendProfilePage() {
 
   const [records, setRecords] = useState<FriendFeedItem[]>([]);
   const [profile, setProfile] = useState<FriendProfile | null>(null);
-  const [stats, setStats] = useState<{ totalReadDays: number, memorizedCount: number }>({ totalReadDays: 0, memorizedCount: 0 });
   const [visibleCount, setVisibleCount] = useState(3);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -30,13 +29,11 @@ export default function FriendProfilePage() {
     setLoading(true);
     setLoadError(false);
     getFriendDetail(friendId, authUser?.id)
-      .then(({ profile: prof, records: recs, stats: st }) => {
+      .then(({ profile: prof, records: recs }) => {
         if (!mounted) return;
         setProfile(prof);
-        // day_index 내림차순 (최신순) 정렬 보장
-        const sorted = [...recs].sort((a, b) => (b.day_index || 0) - (a.day_index || 0));
-        setRecords(sorted);
-        setStats(st);
+        setRecords(recs);
+        setVisibleCount(3);
       })
       .catch((error: unknown) => {
         console.error("친구 상세 정보를 불러오지 못했습니다:", error);
@@ -117,7 +114,7 @@ export default function FriendProfilePage() {
   if (loadError) {
     return (
       <div data-v2-friend-detail className="min-h-screen bg-canvas flex flex-col items-center justify-center gap-4 p-8 text-center text-muted">
-        <p>친구 발자국을 불러오지 못했습니다. 잠시 후 다시 시도해주세요.</p>
+        <p>친구의 말씀을 불러오지 못했습니다. 잠시 후 다시 시도해주세요.</p>
         <button
           type="button"
           onClick={() => setRetryKey((key) => key + 1)}
@@ -163,8 +160,8 @@ export default function FriendProfilePage() {
             <ChevronLeft size={24} />
           </button>
           <h1 className="text-lg font-bold text-ink ml-2 flex items-center gap-2">
-            <Footprints size={20} className="text-action" />
-            친구 발자국
+            <BookOpen size={20} className="text-action" />
+            친구의 One Verse
           </h1>
         </div>
       </header>
@@ -189,28 +186,6 @@ export default function FriendProfilePage() {
             <p className="text-muted text-xs mt-1">{profile.name}</p>
           )}
 
-          {/* 통독 현황 위젯 */}
-          <div data-v2-friend-summary className="w-full mt-6 bg-surface rounded-2xl p-5 shadow-sm border border-line">
-            <div className="flex justify-between items-end mb-2">
-              <span className="text-sm font-bold text-muted">전체 통독 현황</span>
-              <span className="text-xs font-semibold text-muted">{stats.totalReadDays} / 365일 ({(stats.totalReadDays / 365 * 100).toFixed(1)}%)</span>
-            </div>
-            <div data-v2-progress-track className="w-full h-3 bg-soft rounded-full overflow-hidden">
-              <div 
-                data-v2-progress-fill
-                className="h-full bg-action transition-all duration-1000 ease-out rounded-full"
-                style={{ width: `${Math.min(100, (stats.totalReadDays / 365) * 100)}%` }} 
-              />
-            </div>
-            
-            {/* 뇌새김(암송) 통계 */}
-            <div className="mt-4 pt-4 border-t border-line flex justify-between items-center">
-              <span className="text-sm font-bold text-muted">마음새김 완료</span>
-              <span data-v2-status-badge className="px-3 py-1 bg-soft text-gold text-xs font-bold rounded-full flex items-center gap-1">
-                <Heart size={12} fill="currentColor" /> {stats.memorizedCount}구절
-              </span>
-            </div>
-          </div>
         </section>
 
         {/* One Verse 아카이브 (최신순 3개 시작, 스크롤시 5개씩 추가) */}
@@ -218,14 +193,14 @@ export default function FriendProfilePage() {
           <h3 className="text-lg font-bold text-ink px-1 flex items-center justify-between">
             <span className="flex items-center gap-1.5">
               <Sparkles size={18} className="text-gold" />
-              최근 One Verse 발자국
+              최근 말씀
             </span>
             <span className="text-xs font-normal text-muted">총 {records.length}개 중 {visibleRecords.length}개 표시</span>
           </h3>
 
           {visibleRecords.length === 0 ? (
             <div data-v2-empty-state className="text-center py-12 text-muted bg-surface rounded-2xl border border-line shadow-sm">
-              <p>남긴 발자국이 없어요.</p>
+              <p>공개된 One Verse가 없습니다.</p>
             </div>
           ) : (
             visibleRecords.map((record) => (
@@ -234,17 +209,12 @@ export default function FriendProfilePage() {
                 key={record.day_index} 
                 className="bg-surface p-6 rounded-3xl shadow-sm border border-line flex flex-col gap-4 transition-all hover:shadow-md"
               >
-                {/* 상단: 레퍼런스 및 마음새김 뱃지 */}
+                {/* 상단: 성경 구절 */}
                 <div className="flex justify-between items-center">
                   <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-soft text-action border border-line">
                     <BookOpen size={14} /> {record.one_verse?.reference || `Day ${record.day_index}`}
                   </span>
 
-                  {record.one_verse?.isMemorized && (
-                    <span className="bg-soft text-gold text-[11px] font-bold px-2.5 py-1 rounded-full flex items-center gap-1 border border-line">
-                      <Heart size={11} fill="currentColor" /> 마음 새김
-                    </span>
-                  )}
                 </div>
 
                 {/* 중앙: 말씀 본문 텍스트 (가장 크고 또렷하게 강조) */}
@@ -257,7 +227,7 @@ export default function FriendProfilePage() {
                   <div className="flex items-center gap-2 text-xs text-muted font-medium">
                     <span className="font-semibold text-muted">Day {record.day_index}</span>
                     <span>•</span>
-                    <span>{new Date(record.completed_at).toLocaleDateString()}</span>
+                    <span>{new Date(record.completed_at).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" })}</span>
                   </div>
 
                   {/* 좋아요 버튼 유지 */}
@@ -276,11 +246,11 @@ export default function FriendProfilePage() {
               className="px-5 py-2.5 bg-soft hover:bg-line text-muted rounded-full text-xs font-bold transition-colors flex items-center gap-2 cursor-pointer"
             >
               <Loader2 size={14} className="animate-spin text-muted" />
-              이전 발자국 5개 더 불러오는 중... (클릭 가능)
+              이전 말씀 더 보기
             </button>
           ) : records.length > 0 ? (
             <p className="text-xs text-muted font-medium text-center">
-              ✨ 모든 말씀 발자국을 불러왔습니다.
+              모든 말씀을 불러왔습니다.
             </p>
           ) : null}
         </div>

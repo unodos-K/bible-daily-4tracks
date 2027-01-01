@@ -253,6 +253,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      friend_one_verses: {
+        Args: { p_authors: string[] }
+        Returns: { user_id: string; day_index: number; read_date: string; completed_at: string; reference: string | null; displayText: string | null; rawText: string | null }[]
+      }
       reading_journeys: { Args: { p_owner: string }; Returns: Json }
       reading_journey_detail: { Args: { p_owner: string; p_id: string | null }; Returns: Json }
       start_reading_journey: { Args: { p_owner: string; p_expected: string | null; p_start: string | null }; Returns: string }

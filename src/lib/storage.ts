@@ -1,6 +1,5 @@
 import { supabase } from "./supabase";
 import type { Json } from "@/types/supabase";
-export { getNextUnreadDay } from "./readingRecords";
 
 export interface ReadingSettings {
   journeyId?: string;
@@ -304,30 +303,28 @@ export async function saveReadingSettings(startDate: string, currentUserId?: str
     user_id: userId,
     start_date: startDate
   }, { onConflict: 'user_id', ignoreDuplicates: true });
-  if (error) console.error("saveReadingSettings error:", error);
+  if (error) throw error;
+}
+
+// Both lists use the same database snapshot, including completed Days without a selection.
+export async function fetchReadingSnapshot(userId: string) {
+  const { data, error } = await supabase.from('reading_records')
+    .select('day_index, read_date, completed_at, one_verse, selection_id').eq('user_id', userId);
+  if (error) throw error;
+  const records: ReadRecordsMap = {};
+  const oneVerseRecords: OneVerseRecordsMap = {};
+  for (const row of data ?? []) {
+    const oneVerse = recordVerse(row);
+    const base = { dayIndex: row.day_index, readDate: row.read_date };
+    if (row.completed_at) records[row.day_index] = { ...base, completedAt: row.completed_at, oneVerse };
+    if (oneVerse) oneVerseRecords[row.day_index] = { ...base, completedAt: row.completed_at, oneVerse };
+  }
+  return { records, oneVerseRecords };
 }
 
 export async function fetchReadRecords(currentUserId?: string): Promise<ReadRecordsMap> {
   const userId = currentUserId ?? await getUserId();
-  if (!userId) return {};
-  const { data, error } = await supabase.from('reading_records').select('*').eq('user_id', userId);
-  if (error) {
-    console.error("fetchReadRecords error:", error);
-    throw error;
-  }
-  if (!data) return {};
-  
-  const result: ReadRecordsMap = {};
-  data.forEach(row => {
-    if (!row.completed_at) return;
-    result[row.day_index] = {
-      dayIndex: row.day_index,
-      readDate: row.read_date,
-      completedAt: row.completed_at,
-      oneVerse: recordVerse(row),
-    };
-  });
-  return result;
+  return userId ? (await fetchReadingSnapshot(userId)).records : {};
 }
 
 /** Retrieves a One Verse for follow-up actions, including an incomplete draft. */
@@ -365,51 +362,7 @@ export async function fetchOneVerseRecord(dayIndex: number, currentUserId?: stri
  */
 export async function fetchOneVerseRecords(currentUserId?: string): Promise<OneVerseRecordsMap> {
   const userId = currentUserId ?? await getUserId();
-  if (!userId) return {};
-
-  const { data, error } = await supabase
-    .from('reading_records')
-    .select('day_index, read_date, completed_at, one_verse, selection_id')
-    .eq('user_id', userId)
-    .not('one_verse', 'is', null);
-
-  if (error) {
-    console.error("fetchOneVerseRecords error:", error);
-    throw error;
-  }
-
-  return (data ?? []).reduce<OneVerseRecordsMap>((result, row) => {
-    const oneVerse = recordVerse(row);
-    if (oneVerse) {
-      result[row.day_index] = {
-        dayIndex: row.day_index,
-        readDate: row.read_date,
-        completedAt: row.completed_at,
-        oneVerse,
-      };
-    }
-    return result;
-  }, {});
-}
-
-export async function saveDayRecord(record: DayRecord, currentUserId?: string): Promise<boolean> {
-  const userId = currentUserId ?? await getUserId();
-  if (!userId) return false;
-  const { error } = await supabase.from('reading_records').upsert({
-    user_id: userId,
-    day_index: record.dayIndex,
-    read_date: record.readDate,
-    completed_at: record.completedAt,
-    one_verse: record.oneVerse ? serializeOneVerse(record.oneVerse) : null,
-  }, { onConflict: 'user_id, day_index' });
-  if (error) {
-    console.error("One Verse Save Error:", error);
-    return false;
-  }
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('records_updated'));
-  }
-  return true;
+  return userId ? (await fetchReadingSnapshot(userId)).oneVerseRecords : {};
 }
 
 /** First selection completes; replacements preserve completion/date and archive old private data. */

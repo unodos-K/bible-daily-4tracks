@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import type { OneVerseRecord } from "@/lib/storage";
-import { dateLabel, monthKey, noteLines } from "./collection";
+import { verseStats } from "@/lib/verseStats";
+import { dateLabel, monthKey } from "./collection";
 
 interface Props {
   month: Date;
@@ -11,6 +12,7 @@ interface Props {
 }
 
 export default function VerseCalendar({ month, records, selected, onSelect, onMonth }: Props) {
+  const { footprintCount, memorizedCount } = verseStats(records);
   const year = month.getFullYear();
   const index = month.getMonth();
   const start = new Date(year, index, 1).getDay();
@@ -62,7 +64,7 @@ export default function VerseCalendar({ month, records, selected, onSelect, onMo
         })}
       </div>
       <div data-v2-scripture-panel className="mt-3 rounded-xl bg-soft px-2 py-3 text-center text-xs">
-        말씀 {records.length}절 · 발자국 {records.filter(r => noteLines(r.oneVerse).length).length}개 · 마음새김 {records.filter(r => r.oneVerse.isMemorized).length}절
+        말씀 {records.length}절 · 발자국 {footprintCount}개 · 마음새김 {memorizedCount}절
       </div>
       {selected && (
         <button type="button" aria-label="날짜 선택 해제" onClick={() => onSelect(null)} className="mt-1 flex min-h-11 items-center gap-2 text-sm">

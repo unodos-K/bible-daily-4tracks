@@ -1,3 +1,4 @@
+import { DAY_MS, kstDay } from "@/lib/kst";
 import type { ReadRecordsMap, ReadingSettings } from "@/lib/storage";
 import { getLastReadingDay } from "@/lib/readingProgress";
 import { getNextUnreadDay } from "@/lib/readingRecords";
@@ -5,14 +6,10 @@ import { getNextUnreadDay } from "@/lib/readingRecords";
 export const MIN_READING_DAY = 1;
 export const MAX_READING_DAY = 365;
 
-export function calculateDaysSince(startDateStr: string): number {
-  if (!startDateStr) return MIN_READING_DAY;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const [year, month, day] = startDateStr.split("-").map(Number);
-  const start = new Date(year, month - 1, day);
-  start.setHours(0, 0, 0, 0);
-  return Math.max(MIN_READING_DAY, Math.floor((today.getTime() - start.getTime()) / 86_400_000) + 1);
+export function calculateDaysSince(startDateStr: string, now = Date.now()): number {
+  const start = Date.parse(startDateStr + "T00:00:00Z");
+  if (!Number.isFinite(start)) return MIN_READING_DAY;
+  return Math.max(MIN_READING_DAY, kstDay(now) - start / DAY_MS + 1);
 }
 
 export function getMaxAllowedDay(settings: ReadingSettings | null, records: ReadRecordsMap): number {

@@ -111,9 +111,7 @@ mock('@/lib/supabase', { supabase: {
 const {saveOneVerseSelection} = require('@/lib/storage');
 mock('@/lib/share', {});
 
-const start = new Date();
-start.setDate(start.getDate() - 128);
-let startDate = [start.getFullYear(), start.getMonth() + 1, start.getDate()].map(n => String(n).padStart(2,'0')).join('-');
+let startDate = require('@/lib/kst').kstIsoDate(Date.now() - 128 * 86400000);
 const oneVerse = { book: '시편', chapter: 46, verse: 2, trackType: '시편', reference: '시편 46:2' };
 const records = { 94: { dayIndex: 94, readDate: '2026-12-30', completedAt: '2026-12-30T00:00:00Z', oneVerse } };
 const marks = new Map([[94, [oneVerse]]]);
@@ -128,7 +126,10 @@ mock('@/lib/storage', {
     return { ...records };
   },
   saveOneVerseSelection,
-  fetchOneVerseRecords: async () => records,
+  fetchReadingSnapshot: async () => {
+    if (failRefresh) throw new Error("offline");
+    return { records, oneVerseRecords: records };
+  },
   fetchOneVerseRecord: async day => records[day],
   fetchOneVerseCandidates: async day => marks.get(day) ?? [],
   removeOneVerseCandidate: async day => marks.delete(day),
@@ -141,7 +142,8 @@ mock('@/lib/storage', {
 const Reader = require('@/app/read/page').default;
 const { useHomeDashboard } = require('@/hooks/useHomeDashboard');
 let resume;
-function Home() { resume = useHomeDashboard().lastReadingDay; return null; }
+let dashboard;
+function Home() { dashboard = useHomeDashboard(); resume = dashboard.lastReadingDay; return null; }
 const render = component => act(async () => root.render(component ? createElement(component) : null));
 const find = selector => document.querySelector(selector);
 const click = element => act(async () => element.click());
@@ -155,8 +157,20 @@ const current = () => find('header h1').textContent;
 
 async function test() {
   localStorage.setItem('reading-progress:reader:last-day', '95');
+  failRefresh = true;
   await render(Home);
+  assert(dashboard.failed && !dashboard.isLoading);
+  failRefresh = false;
+  await act(async () => dashboard.reload());
   assert.equal(resume, 95);
+  failRefresh = true;
+  await act(async () => window.dispatchEvent(new Event('records_updated')));
+  assert(dashboard.failed && dashboard.hasSnapshot && resume === 95);
+  await render(Reader);
+  assert.match(find('[role=alert]').textContent, /다시 시도/);
+  failRefresh = false;
+  await click(find('[role=alert] button'));
+  assert.equal(current(), 'Day 94');
   await render(Reader);
   await choose(94);
   assert(find('#one-verse-target'), 'reselecting the same day preserves the verse');

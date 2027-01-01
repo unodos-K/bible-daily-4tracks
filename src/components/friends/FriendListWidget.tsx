@@ -63,7 +63,7 @@ export default function FriendListWidget({
           <Link href={`/friend/${friend.id}`} className="flex items-center gap-3 py-3.5 text-sm">
             <Profile
               person={friend}
-              subtitle={references ? references[friend.id] || "아직 남긴 발자국이 없습니다." : "불러오는 중…"}
+              subtitle={references ? references[friend.id] || "공개된 One Verse가 없습니다." : "불러오는 중…"}
             />
             <ChevronRight size={18} aria-hidden className="text-muted" />
           </Link>
@@ -109,7 +109,7 @@ export function VersePost({
       <div className="flex flex-wrap items-center justify-between border-t border-line text-[13px] text-muted">
         <LikeButton item={item} onLike={onLike} viewerId={viewerId} feed />
         <Link href={href} className="flex min-h-11 items-center gap-1">
-          발자국 보기 <ChevronRight aria-hidden size={16} />
+          말씀 보기 <ChevronRight aria-hidden size={16} />
         </Link>
       </div>
     </article>

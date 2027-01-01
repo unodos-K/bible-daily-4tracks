@@ -1,3 +1,4 @@
+import { kstIsoDate } from "@/lib/kst";
 import React from "react";
 import { Heart, HeartHandshake, Footprints, Highlighter, Pin } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -18,7 +19,7 @@ export function ConfirmedOneVerseActions({ verse, dayIndex, record, onOpenMemory
     event.stopPropagation();
     onShare(record ? { ...record, oneVerse: verse } : {
       dayIndex,
-      readDate: new Date().toISOString().slice(0, 10),
+      readDate: kstIsoDate(),
       completedAt: null,
       oneVerse: verse,
     });

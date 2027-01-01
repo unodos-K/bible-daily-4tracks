@@ -1,3 +1,4 @@
+import { kstIsoDate } from "@/lib/kst";
 import { BIBLE_ABBREVIATIONS } from "@/lib/bibleFormat";
 import type { OneVerse, OneVerseRecord } from "@/lib/storage";
 
@@ -9,14 +10,7 @@ export function verseText(verse: OneVerse) {
   return verse.displayText || verse.rawText.replace(/\s*\/\s*/g, " ").trim();
 }
 
-export function noteLines({ memo }: OneVerse) {
-  if (!memo) return [];
-  if (typeof memo === "string") return memo.trim() ? [memo.trim()] : [];
-  return [
-    memo.meditation, memo.prayer, memo.thanks,
-    ...((memo.application ?? []).map(item => item.text)),
-  ].flatMap(line => line?.trim() ? [line.trim()] : []);
-}
+export { noteLines } from "@/lib/verseStats";
 
 export function newestFirst(a: OneVerseRecord, b: OneVerseRecord) {
   return b.readDate.localeCompare(a.readDate) || b.dayIndex - a.dayIndex;
@@ -51,5 +45,5 @@ export function monthKey(date: Date) {
 
 export function dateLabel(date: string) {
   const [year, month, day] = date.split("-").map(Number);
-  return `${year === new Date().getFullYear() ? "" : year + "년 "}${month}월 ${day}일`;
+  return `${year === Number(kstIsoDate().slice(0, 4)) ? "" : year + "년 "}${month}월 ${day}일`;
 }
