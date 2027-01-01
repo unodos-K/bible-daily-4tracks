@@ -134,7 +134,7 @@ export default function SettingsPage() {
           <div data-v2-settings-card className="bg-surface rounded-2xl md:rounded-3xl p-5 md:p-6 shadow-sm border border-line flex flex-col gap-3">
             <div>
               <label className="text-sm font-bold text-muted">화면 스타일</label>
-              <p className="mt-1 text-xs text-muted">고요한 숲과 따스한 서재 중에서 선택하세요.</p>
+              <p className="mt-1 text-xs text-muted">스타일에 따라 마음새김 배경음악도 달라져요.</p>
             </div>
             <UIVersionToggle />
           </div>

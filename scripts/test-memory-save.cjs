@@ -520,6 +520,17 @@ async function run() {
   await click('음성 도전');
   assert.ok(button('다 말했어요'));
   assert.ok(document.querySelector('[aria-haspopup=dialog]').disabled);
+  version = 'dawn';
+  await reopen({...verse, selectionId:'dawn'});
+  await named('배경음악 설정 · 무음');
+  assert.match(document.body.textContent, /새벽 바다.*바다 끝에서도/);
+  await toggleMusic();
+  await keyDown('Escape');
+  await click('직접넘기기');
+  await click('연습 시작하기');
+  assert.equal(audio.src, '/audio/dawn-sea.mp3');
+  assert.ok(audio.loop && !audio.paused);
+  assert.ok(fs.statSync(path.join(__dirname, '../public', audio.src)).size > 0);
   await act(async()=>root.unmount());
   assert.ok(audio.paused);
   console.log('PASS theme music, mute, volume, manual and timed training, pause, interruptions, retry, writing and voice isolation.');

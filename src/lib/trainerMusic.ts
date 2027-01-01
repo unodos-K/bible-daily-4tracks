@@ -4,6 +4,7 @@ import type { UIVersion } from "@/contexts/UIVersionContext";
 export const themeMusic = {
   classic: { theme: "고요한 숲", label: "숲길을 따라", src: "/audio/trail.mp3" },
   new: { theme: "따스한 서재", label: "은혜의 단비", src: "/audio/study.mp3" },
+  dawn: { theme: "새벽 바다", label: "바다 끝에서도", src: "/audio/dawn-sea.mp3" },
 } as const satisfies Record<UIVersion, { theme: string; label: string; src: string }>;
 
 export type MusicState = "idle" | "loading" | "playing" | "error";

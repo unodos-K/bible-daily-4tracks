@@ -3,7 +3,8 @@ const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 
 const css = readFileSync(join(__dirname, '../src/app/globals.css'), 'utf8');
-const modes = [':root', ':root.dark', ':root[data-ui-version="new"]', ':root.dark[data-ui-version="new"]'];
+const modes = ['', '[data-ui-version="new"]', '[data-ui-version="dawn"]']
+  .flatMap(style => [':root' + style, ':root.dark' + style]);
 
 function luminance(hex) {
   assert.match(hex, /^#[0-9a-f]{6}$/i);

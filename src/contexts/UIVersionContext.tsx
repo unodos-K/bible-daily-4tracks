@@ -2,7 +2,8 @@
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
-export type UIVersion = "classic" | "new";
+import { uiVersions, type UIVersion } from "@/lib/uiVersions";
+export type { UIVersion } from "@/lib/uiVersions";
 
 const UIVersionContext = createContext<{ version: UIVersion; setVersion: (version: UIVersion) => void } | null>(null);
 
@@ -16,7 +17,7 @@ export function UIVersionProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const saved = window.localStorage.getItem("one-verse-ui-version");
-    setVersion(saved === "new" ? "new" : "classic");
+    setVersion(uiVersions.find(option => option === saved) ?? "classic");
   }, []);
 
   useEffect(() => {

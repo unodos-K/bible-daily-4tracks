@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Saved keys: classic = 고요한 숲, new = 따스한 서재. Each surface owns its ink. */
+/* Saved keys: classic = 고요한 숲, new = 따스한 서재, dawn = 새벽 바다. Each surface owns its ink. */
 :root {
   --background: var(--ov-canvas);
   --foreground: var(--ov-ink);
@@ -88,6 +88,57 @@
   --ov-danger: #ffa99d;
   --ov-warning: #472724;
   --ov-on-danger: #391814;
+}
+
+:root[data-ui-version="dawn"] {
+  --ov-scripture: Georgia, "AppleMyungjo", "Nanum Myeongjo", "Noto Serif CJK KR", "Noto Serif KR", Batang, serif;
+  --ov-canvas: #f3f8fc;
+  --ov-surface: #ffffff;
+  --ov-ink: #19354f;
+  --ov-muted: #476179;
+  --ov-action: #205b85;
+  --ov-on-action: #ffffff;
+  --ov-soft: #e1edf6;
+  --ov-line: #cedeea;
+  --ov-verse: #ffebcd;
+  --ov-verse-ink: #4b2d12;
+  --ov-gold: #814512;
+  --ov-mark: #d7efef;
+  --ov-mark-ink: #143e49;
+  --ov-success: #116366;
+  --ov-danger: #a13638;
+  --ov-warning: #ffeceb;
+  --ov-on-danger: #ffffff;
+  --dawn-sea: url("/themes/dawn-light.webp");
+  --dawn-sky: #b1d4ed;
+  --dawn-quote: #132f4b;
+  --dawn-caption: #254766;
+  --dawn-glow: #fff6e7;
+}
+
+:root.dark[data-ui-version="dawn"] {
+  --ov-canvas: #0b1626;
+  --ov-surface: #122339;
+  --ov-ink: #eaf1fb;
+  --ov-muted: #afc3db;
+  --ov-action: #9ac8ee;
+  --ov-on-action: #0d2742;
+  --ov-soft: #1d344e;
+  --ov-line: #304863;
+  --ov-verse: #42321f;
+  --ov-verse-ink: #ffebc9;
+  --ov-gold: #f6cf98;
+  --ov-mark: #153e49;
+  --ov-mark-ink: #d7fafa;
+  --ov-success: #85d6d5;
+  --ov-danger: #ffa8a6;
+  --ov-warning: #462630;
+  --ov-on-danger: #34151d;
+  --dawn-sea: url("/themes/dawn-dark.webp");
+  --dawn-sky: #091424;
+  --dawn-quote: #fff8ec;
+  --dawn-caption: #c7daef;
+  --dawn-glow: #07182b;
 }
 
 html {
@@ -200,8 +251,14 @@ body.modal-open .app-main {
 }
 .ui-version-toggle button {
   flex: 1;
-  min-height: 42px;
-  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 64px;
+  min-width: 0;
+  padding: 8px 1px;
   border-radius: 5px;
   font: 600 13px/1 var(--ov-ui);
   white-space: nowrap;
@@ -503,4 +560,92 @@ body.modal-open .app-main {
     var(--leather)
   );
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
+}
+
+/* Leave a clear horizon below the reference even for long or missing verses. */
+:root[data-ui-version="dawn"] [data-v2-home-greeting] {
+  position: relative;
+  z-index: 1;
+  --ov-muted: var(--dawn-caption);
+}
+:root[data-ui-version="dawn"] [data-v2-home-latest] {
+  position: relative;
+  isolation: isolate;
+  overflow: visible;
+  margin-inline: -1.5rem;
+  padding: 0 1.25rem clamp(145px, 44vw, 200px);
+  border: 0;
+  background: none;
+  color: var(--dawn-quote);
+  text-align: center;
+}
+:root[data-ui-version="dawn"] [data-v2-home-latest]::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  z-index: -1;
+  inset: -120px 0 0;
+  --sky-height: clamp(320px, 100vw, 460px);
+  background:
+    linear-gradient(var(--ov-canvas), transparent 76px),
+    linear-gradient(to top, transparent 32%, color-mix(in srgb, var(--dawn-glow) 36%, transparent) 45%, transparent 78%),
+    linear-gradient(to top, transparent calc(var(--sky-height) - 64px), var(--dawn-sky) var(--sky-height)),
+    var(--dawn-sea) center bottom / 100% var(--sky-height) no-repeat,
+    var(--dawn-sky);
+}
+:root[data-ui-version="dawn"] .verse-art { display: none; }
+/* Anchor the moon beside the heading, clear of the notification and settings buttons. */
+:root.dark[data-ui-version="dawn"] [data-v2-home-latest] h1::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 10%;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+  box-shadow: 5px -1px #ffe4b6;
+  filter: drop-shadow(0 0 7px #ffd28488);
+  transform: rotate(-12deg);
+}
+:root[data-ui-version="dawn"] [data-v2-home] [role="alert"] {
+  position: relative;
+  z-index: 1;
+}
+:root[data-ui-version="dawn"] [data-v2-home-latest] h1,
+:root[data-ui-version="dawn"] [data-v2-home-latest] p {
+  justify-content: center;
+  color: var(--dawn-caption);
+}
+:root[data-ui-version="dawn"] [data-v2-home-scripture] {
+  color: var(--dawn-quote);
+  font: 400 clamp(18px, 5vw, 22px)/1.8 var(--ov-scripture);
+  text-shadow: 0 1px 6px var(--dawn-glow);
+}
+:root[data-ui-version="dawn"] [data-v2-home-latest] a p {
+  color: var(--ov-gold);
+  text-shadow: 0 1px 4px var(--dawn-glow), 0 0 10px var(--dawn-glow);
+  font-weight: 700;
+}
+:root[data-ui-version="dawn"] [data-v2-home-reading] {
+  position: relative;
+  margin-top: -2rem;
+}
+:root[data-ui-version="dawn"] [data-v2-home-read-primary] {
+  background: linear-gradient(105deg, color-mix(in srgb, var(--ov-action) 88%, white), var(--ov-action));
+  border-radius: 15px;
+}
+:root[data-ui-version="dawn"] [data-v2-reader] > div > header {
+  background:
+    linear-gradient(90deg, transparent, var(--ov-canvas) 28% 72%, transparent),
+    linear-gradient(color-mix(in srgb, var(--ov-canvas) 50%, transparent), var(--ov-canvas)),
+    var(--dawn-sea) center 78% / 100% auto;
+}
+:root[data-ui-version="dawn"] [data-v2-memory-intro] [data-v2-memory-scripture] {
+  padding-bottom: 5.5rem;
+  background:
+    linear-gradient(to top, transparent 3rem, var(--ov-canvas) 5.5rem),
+    var(--dawn-sea) center bottom / 100% 14rem no-repeat;
+}
+:root[data-ui-version="dawn"] [data-v2-memory-scripture] > p {
+  font-weight: 400;
 }

@@ -1,9 +1,10 @@
 import { useEffect, useRef } from "react";
-import { BookOpen, Trees, Volume1, VolumeX, X } from "lucide-react";
+import { themeIcons } from "@/components/themeIcons";
+import { Volume1, VolumeX, X } from "lucide-react";
 import type { useTrainerMusic } from "@/hooks/useTrainerMusic";
 
 export default function MusicSheet({ music: m, close }: { music: ReturnType<typeof useTrainerMusic>; close: () => void }) {
-  const Icon = m.version === "classic" ? Trees : BookOpen;
+  const Icon = themeIcons[m.version];
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });

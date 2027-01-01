@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { uiVersions } from "@/lib/uiVersions";
 import { SettingsProvider } from "@/contexts/SettingsContext";
 import KakaoInit from "@/components/KakaoInit";
 import NicknameGuard from "@/components/NicknameGuard";
@@ -46,7 +47,8 @@ export default function RootLayout({
         <Script id="apply-initial-theme" strategy="beforeInteractive">{`
           try {
             const root = document.documentElement;
-            root.dataset.uiVersion = localStorage.getItem("one-verse-ui-version") === "new" ? "new" : "classic";
+            const style = localStorage.getItem("one-verse-ui-version");
+            root.dataset.uiVersion = ${JSON.stringify(uiVersions)}.includes(style) ? style : "classic";
             const savedTheme = localStorage.getItem("bible_app_theme");
             const isDark = savedTheme === "dark" || (!savedTheme && window.matchMedia("(prefers-color-scheme: dark)").matches) || (savedTheme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
             root.classList.toggle("dark", isDark);
