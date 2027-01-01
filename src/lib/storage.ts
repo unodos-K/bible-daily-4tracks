@@ -3,6 +3,7 @@ import type { Json } from "@/types/supabase";
 export { getNextUnreadDay } from "./readingRecords";
 
 export interface ReadingSettings {
+  journeyId?: string;
   startDate: string; // YYYY-MM-DD
   currentDay: number; // 현재 진행 중인 Day (1 ~ 365)
   hasStarted: boolean; // 온보딩 완료 여부
@@ -213,10 +214,17 @@ export async function fetchOneVerseCandidates(dayIndex: number, currentUserId?: 
     });
 }
 
-export async function saveOneVerseCandidate(dayIndex: number, candidate: OneVerseCandidate, currentUserId?: string): Promise<boolean> {
+export async function saveOneVerseCandidate(dayIndex: number, candidate: OneVerseCandidate, currentUserId?: string, journeyId?: string): Promise<boolean> {
   const userId = currentUserId ?? await getUserId();
   if (!userId) return false;
 
+  if (journeyId) {
+    const { data, error } = await supabase.rpc('write_journey_verse', {
+      p_owner: userId, p_journey: journeyId, p_day: dayIndex, p_action: 'mark',
+      p_verse: serializeOneVerse(candidate), p_expected: null,
+    });
+    return !error && data === true;
+  }
   const { error } = await candidateTable().upsert({
     user_id: userId,
     day_index: dayIndex,
@@ -240,10 +248,17 @@ export async function saveOneVerseCandidate(dayIndex: number, candidate: OneVers
   return true;
 }
 
-export async function removeOneVerseCandidate(dayIndex: number, candidate: OneVerseCandidate, currentUserId?: string): Promise<boolean> {
+export async function removeOneVerseCandidate(dayIndex: number, candidate: OneVerseCandidate, currentUserId?: string, journeyId?: string): Promise<boolean> {
   const userId = currentUserId ?? await getUserId();
   if (!userId) return false;
 
+  if (journeyId) {
+    const { data, error } = await supabase.rpc('write_journey_verse', {
+      p_owner: userId, p_journey: journeyId, p_day: dayIndex, p_action: 'unmark',
+      p_verse: serializeOneVerse(candidate), p_expected: null,
+    });
+    return !error && data === true;
+  }
   const { error } = await candidateTable()
     .delete()
     .eq("user_id", userId)
@@ -276,6 +291,7 @@ export async function fetchReadingSettings(currentUserId?: string): Promise<Read
   if (!data) return null;
   return {
     startDate: data.start_date,
+    journeyId: data.journey_id ?? undefined,
     currentDay: 1,
     hasStarted: true
   };
@@ -287,25 +303,8 @@ export async function saveReadingSettings(startDate: string, currentUserId?: str
   const { error } = await supabase.from('reading_settings').upsert({
     user_id: userId,
     start_date: startDate
-  }, { onConflict: 'user_id' });
+  }, { onConflict: 'user_id', ignoreDuplicates: true });
   if (error) console.error("saveReadingSettings error:", error);
-}
-
-export async function startNewReading(dateStr: string, currentUserId?: string): Promise<void> {
-  const userId = currentUserId ?? await getUserId();
-  if (!userId) return;
-  const { error } = await supabase.from('reading_records').delete().eq('user_id', userId);
-  if (error) console.error("startNewReading delete error:", error);
-  await saveReadingSettings(dateStr, userId);
-}
-
-export async function resetUserData(currentUserId?: string): Promise<void> {
-  const userId = currentUserId ?? await getUserId();
-  if (!userId) return;
-  const { error: err1 } = await supabase.from('reading_records').delete().eq('user_id', userId);
-  if (err1) console.error("resetUserData records error:", err1);
-  const { error: err2 } = await supabase.from('reading_settings').delete().eq('user_id', userId);
-  if (err2) console.error("resetUserData settings error:", err2);
 }
 
 export async function fetchReadRecords(currentUserId?: string): Promise<ReadRecordsMap> {
@@ -414,7 +413,7 @@ export async function saveDayRecord(record: DayRecord, currentUserId?: string): 
 }
 
 /** First selection completes; replacements preserve completion/date and archive old private data. */
-export async function saveOneVerseSelection(dayIndex: number, oneVerse: OneVerse | null, expected: OneVerse | null, currentUserId?: string): Promise<false | { firstCompletion: boolean }> {
+export async function saveOneVerseSelection(dayIndex: number, oneVerse: OneVerse | null, expected: OneVerse | null, currentUserId?: string, journeyId?: string): Promise<false | { firstCompletion: boolean }> {
   const userId = currentUserId ?? await getUserId();
   if (!userId) return false;
 
@@ -428,7 +427,10 @@ export async function saveOneVerseSelection(dayIndex: number, oneVerse: OneVerse
   if (snapshot !== null && !parsed) return false;
   if (JSON.stringify(parsed ?? null) !== JSON.stringify(expected ? parseOneVerse(serializeOneVerse(expected)) : null)) return false;
 
-  const { data, error } = await supabase.rpc('set_one_verse_selection', {
+  const { data, error } = journeyId ? await supabase.rpc('write_journey_verse', {
+    p_owner: userId, p_journey: journeyId, p_day: dayIndex, p_action: 'select',
+    p_verse: oneVerse ? serializeOneVerse(oneVerse) : null, p_expected: snapshot,
+  }) : await supabase.rpc('set_one_verse_selection', {
     p_day_index: dayIndex,
     p_one_verse: oneVerse ? serializeOneVerse(oneVerse) : null,
     p_expected: snapshot,

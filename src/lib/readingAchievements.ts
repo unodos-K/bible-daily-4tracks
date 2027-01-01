@@ -6,7 +6,7 @@ const STREAK_DAYS = new Set([3, 7, 14, 30, 50, 100, 150, 200, 250, 300, 365]);
 const count = (n: number) => n.toLocaleString("ko-KR");
 const kstDay = (ms: number) => Math.floor((ms + 9 * 3600000) / 86400000);
 
-type Book = { name: string; chapters: number; verses: number; days: Set<number> };
+type Book = { name: string; chapters: number; verses: number; days: Set<number>; byDay: Map<number, number> };
 
 // The integrity gate guarantees that each verse belongs to exactly one Day.
 // Build the small index once, using actual verse numbers (some numbers are skipped).
@@ -24,12 +24,14 @@ async function indexPlan() {
         chapters: Object.keys(chapters).length,
         verses: 0,
         days: new Set<number>(),
+        byDay: new Map<number, number>(),
       };
       book.days.add(day.dayIndex);
       for (let ch = track.startChapter; ch <= track.endChapter; ch++) {
         const refs = Object.keys(chapters[ch]).map((v) => ({ verse: Number(v) }));
         const n = filterVersesForTrack(ch, refs, track).length;
         book.verses += n;
+        book.byDay.set(day.dayIndex, (book.byDay.get(day.dayIndex) ?? 0) + n);
         size += n;
       }
       books.set(track.book, book);
@@ -45,6 +47,16 @@ function getPlan() {
   return (planPromise ??= indexPlan().catch((error) => {
     planPromise = undefined;
     throw error;
+  }));
+}
+
+export async function getJourneyBooks(completed: number[]) {
+  const { books } = await getPlan();
+  const days = new Set(completed);
+  return books.map(({ name, verses, byDay }) => ({
+    name,
+    total: verses,
+    read: Array.from(byDay).reduce((sum, [day, n]) => days.has(day) ? sum + n : sum, 0),
   }));
 }
 

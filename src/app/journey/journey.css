@@ -1,0 +1,54 @@
+.journey-cover {
+  --pine: #15594e;
+  --sun: #ffdb8c;
+  --mist: #f4f5e6;
+  --spine: #754020;
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(98deg, var(--ov-canvas) 5%, var(--mist));
+}
+.dark .journey-cover {
+  --pine: #7bb8a9;
+  --sun: #ffe2a3;
+  --mist: #2e4643;
+  --spine: #d9a571;
+}
+.journey-cover > svg,
+.journey-cover::after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+}
+.journey-cover::after {
+  content: "";
+  background: linear-gradient(
+    90deg,
+    var(--ov-canvas),
+    color-mix(in srgb, var(--ov-canvas) 87%, transparent) 30%,
+    transparent 75%
+  );
+}
+.journey-study,
+[data-ui-version="new"] .journey-forest {
+  display: none;
+}
+[data-ui-version="new"] .journey-study {
+  display: block;
+}
+[data-ui-version="new"] .journey-cover {
+  background: linear-gradient(90deg, var(--ov-canvas), var(--ov-soft));
+}
+.journey-progress {
+  color: #289580;
+}
+.dark .journey-progress {
+  color: #68c6ad;
+}
+[data-ui-version="new"] .journey-progress {
+  color: #967045;
+}
+.dark[data-ui-version="new"] .journey-progress {
+  color: #d9ae78;
+}

@@ -26,7 +26,7 @@ export function clampReadingDay(day: number): number {
 export function getResumeDay(userId: string | undefined, settings: ReadingSettings | null, records: ReadRecordsMap) {
   if (!userId) return null;
   const maxDay = getMaxAllowedDay(settings, records);
-  const savedDay = getLastReadingDay(userId);
+  const savedDay = getLastReadingDay(settings?.journeyId ? `${userId}:${settings.journeyId}` : userId);
   if (savedDay && savedDay <= maxDay) return savedDay;
 
   // 기기에 읽던 위치가 없으면 가장 최근에 완료한 본문을 엽니다.

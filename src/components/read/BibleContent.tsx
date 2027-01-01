@@ -22,6 +22,7 @@ interface BibleContentProps {
   records: ReadRecordsMap;
   dayIndex: number;
   userId?: string;
+  journeyId?: string;
   isCompletedDay: boolean;
   verseLikes: VerseLikeData | null;
   isLikeBusy: boolean;
@@ -34,10 +35,10 @@ interface BibleContentProps {
   handleVerseClick: (trackType: string, book: string, chapter: number, verse: number, rawText: string, displayText: string, chunks: string[]) => void;
 }
 
-export default function BibleContent({ readingData, showToast, fontSize, selectedVerse, confirmedVerse, markedVerses, records, dayIndex, userId, isCompletedDay, verseLikes, isLikeBusy, handleToggleLike, setIsMemoryModalOpen, handleShareOneVerseClick, handleConfirmVerse, handleToggleMark, handleRequestReselect, handleVerseClick }: BibleContentProps) {
+export default function BibleContent({ readingData, showToast, fontSize, selectedVerse, confirmedVerse, markedVerses, records, dayIndex, userId, journeyId, isCompletedDay, verseLikes, isLikeBusy, handleToggleLike, setIsMemoryModalOpen, handleShareOneVerseClick, handleConfirmVerse, handleToggleMark, handleRequestReselect, handleVerseClick }: BibleContentProps) {
   const tracks = readingData.tracks;
   const pathname = usePathname();
-  const scrollContainerRef = useReadingProgress({ userId, dayIndex, tracks: tracks.map((track) => track.track.type), isReady: tracks.length > 0, isActive: pathname === "/read" });
+  const scrollContainerRef = useReadingProgress({ userId: journeyId && userId ? `${userId}:${journeyId}` : userId, dayIndex, tracks: tracks.map((track) => track.track.type), isReady: tracks.length > 0, isActive: pathname === "/read" });
   const { activeTrackType, stickyHeaderRef, trackRefs } = useActiveReaderTrack(tracks);
   const activeTrack = tracks.find((track) => track.track.type === activeTrackType) ?? tracks[0];
 

@@ -9,8 +9,7 @@ import {
   Monitor, 
   Minus, 
   Plus, 
-  Footprints, 
-  AlertCircle, 
+  BookOpen,
   UserCircle2,
   ShieldCheck,
   GripVertical, 
@@ -18,7 +17,7 @@ import {
   LogOut 
 } from "lucide-react";
 import { useSettings } from "@/contexts/SettingsContext";
-import { startNewReading } from "@/lib/storage";
+import { JourneyChange } from "@/components/JourneyDialog";
 import { signOut } from "@/lib/supabase";
 import NicknameOnboardingModal from "@/components/NicknameOnboardingModal";
 import { useAuth } from "@/components/AuthProvider";
@@ -29,7 +28,7 @@ import UIVersionToggle from "@/components/UIVersionToggle";
 export default function SettingsPage() {
   const router = useRouter();
   const { theme, setTheme, fontSize, setFontSize, autoPlayBgm, setAutoPlayBgm, shareOptions, setShareOptions } = useSettings();
-  const [isResetModalOpen, setIsResetModalOpen] = useState(false);
+  const [restartOpen, setRestartOpen] = useState(false);
   const { authUser, isAuthLoading } = useAuth();
   const [showNicknameModal, setShowNicknameModal] = useState(false);
   const [isClient, setIsClient] = useState(false);
@@ -40,14 +39,6 @@ export default function SettingsPage() {
 
   const handleLogout = async () => {
     await signOut();
-    window.location.href = "/";
-  };
-
-  const executeReset = async () => {
-    const dateObj = new Date();
-    const todayStr = `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, '0')}-${String(dateObj.getDate()).padStart(2, '0')}`;
-    await startNewReading(todayStr, authUser?.id);
-    setIsResetModalOpen(false);
     window.location.href = "/";
   };
 
@@ -274,52 +265,21 @@ export default function SettingsPage() {
             </div>
           )}
 
-          {/* 설정 초기화 영역 */}
-          <div data-v2-settings-card data-v2-danger-zone className="bg-surface rounded-2xl md:rounded-3xl p-5 md:p-6 shadow-sm border border-line flex flex-col gap-3">
-            <label className="text-sm font-bold text-danger flex items-center gap-1.5">
-              <AlertCircle size={16} /> Danger Zone
-            </label>
-            <button
-              onClick={() => setIsResetModalOpen(true)}
-              className="flex items-center justify-center gap-2 w-full py-4 bg-warning hover:brightness-95 text-danger font-bold rounded-xl transition-colors border border-line active:scale-[0.99]"
-            >
-              <Footprints size={18} />
-              설정 초기화 및 통독 다시 시작하기
-            </button>
-            <p className="text-xs text-danger text-center font-medium">
-              모든 읽기 기록과 발자국, 마음 새김 기록이 삭제 됩니다
-            </p>
-          </div>
+          {authUser && (
+            <section data-v2-settings-card className="space-y-3 rounded-2xl border border-line bg-surface p-5">
+              <h2 className="font-bold text-ink">통독 관리</h2>
+              <p className="break-keep text-sm text-muted">지금까지 저장한 활동은 동행의 기록에 보관됩니다.</p>
+              <button onClick={() => setRestartOpen(true)}
+                className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-action font-bold text-on-action">
+                <BookOpen size={18} aria-hidden /> 새로운 통독 시작하기
+              </button>
+            </section>
+          )}
         </div>
       </main>
 
-      {/* Reset Confirm Modal */}
-      {isResetModalOpen && (
-        <div data-v2-dialog className="fixed inset-0 z-[1000] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in" onClick={() => setIsResetModalOpen(false)}>
-          <div data-v2-dialog-panel className="bg-surface w-full max-w-sm rounded-2xl p-6 shadow-xl text-center flex flex-col gap-4 animate-in zoom-in-95 border border-line" onClick={e => e.stopPropagation()}>
-            <div className="w-12 h-12 rounded-full bg-warning text-danger mx-auto flex items-center justify-center mb-1">
-              <AlertCircle size={24} />
-            </div>
-            <h3 className="text-lg font-bold text-ink">정말 모든 기록을 삭제하고 처음부터 다시 시작하시겠습니까?</h3>
-            <p className="text-muted text-sm break-keep leading-relaxed">
-              지금까지의 통독 발자국과 마음 새김 데이터가 모두 삭제되며, 처음부터 다시 시작하게 됩니다. 이 작업은 되돌릴 수 없습니다.
-            </p>
-            <div className="flex gap-3 mt-2">
-              <button
-                onClick={() => setIsResetModalOpen(false)}
-                className="flex-1 py-3 bg-soft hover:bg-line text-ink font-bold rounded-xl transition-colors"
-              >
-                취소
-              </button>
-              <button
-                onClick={executeReset}
-                className="flex-1 py-3 bg-danger hover:brightness-95 text-on-danger font-bold rounded-xl transition-colors"
-              >
-                초기화
-              </button>
-            </div>
-          </div>
-        </div>
+      {authUser && restartOpen && (
+        <JourneyChange key={authUser.id} owner={authUser.id} close={() => setRestartOpen(false)} />
       )}
 
       {showNicknameModal && (

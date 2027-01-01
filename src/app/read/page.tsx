@@ -317,6 +317,7 @@ export default function BibleViewerPage() {
           records={records}
           dayIndex={dayIndex}
           userId={authUser.id}
+          journeyId={settings?.journeyId}
           isCompletedDay={isCompletedDay}
           verseLikes={verseLikes}
           isLikeBusy={isLikeBusy}

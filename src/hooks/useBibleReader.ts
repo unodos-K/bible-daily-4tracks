@@ -286,7 +286,7 @@ export function useBibleReader() {
 
     const isCandidate = oneVerseCandidates.some(candidate => isSameVerse(candidate, verse));
     const write = isCandidate ? removeOneVerseCandidate : saveOneVerseCandidate;
-    const request = write(dayIndex, verse, readerUserId);
+    const request = write(dayIndex, verse, readerUserId, settings?.journeyId);
     markWrites.current.set(key, request);
     try {
       const success = await request.catch(() => false);
@@ -335,7 +335,7 @@ export function useBibleReader() {
     setIsSelectionSaving(true);
     setSelectionError(null);
     try {
-      const result = await saveOneVerseSelection(dayIndex, verse, confirmedVerse, readerUserId);
+      const result = await saveOneVerseSelection(dayIndex, verse, confirmedVerse, readerUserId, settings?.journeyId);
       if (scope.current !== operationScope) return;
       if (!result) {
         reportFailure("저장하지 못했습니다. 다른 화면에서 기록이 변경되었다면 새로고침 후 다시 시도해 주세요.");

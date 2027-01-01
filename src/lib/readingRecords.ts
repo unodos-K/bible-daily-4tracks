@@ -1,3 +1,4 @@
+import { rate } from "./journey";
 import type { DayRecord, ReadRecordsMap } from "./storage";
 
 export function getRecordValues(records: ReadRecordsMap): DayRecord[] {
@@ -36,7 +37,7 @@ export function getReadingProgress(records: ReadRecordsMap) {
   const totalReadDays = completedRecords.length;
   return {
     totalReadDays,
-    achievementRate: Math.round((totalReadDays / 365) * 100),
+    achievementRate: rate(totalReadDays),
     memorizedCount: completedRecords.filter((record) => record.oneVerse?.isMemorized).length,
   };
 }

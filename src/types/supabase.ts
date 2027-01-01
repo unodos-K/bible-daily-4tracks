@@ -220,6 +220,7 @@ export type Database = {
       }
       reading_settings: {
         Row: {
+          journey_id: string | null
           created_at: string
           start_date: string
           updated_at: string
@@ -252,6 +253,11 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      reading_journeys: { Args: { p_owner: string }; Returns: Json }
+      reading_journey_detail: { Args: { p_owner: string; p_id: string | null }; Returns: Json }
+      start_reading_journey: { Args: { p_owner: string; p_expected: string | null; p_start: string | null }; Returns: string }
+      delete_reading_archive: { Args: { p_owner: string; p_id: string }; Returns: boolean }
+      write_journey_verse: { Args: { p_owner: string; p_journey: string; p_day: number; p_action: string; p_verse: Json; p_expected: Json }; Returns: boolean }
       admin_complete_one_verse_record: { Args: { p_user_id: string; p_day_index: number; p_expected_read_date: string; p_expected_completed_at: string | null; p_request_id: string; p_completed_at?: string | null }; Returns: Json }
       admin_update_reading_record_date: { Args: { p_user_id: string; p_day_index: number; p_read_date: string; p_completed_at: string | null; p_expected_read_date: string; p_expected_completed_at: string | null; p_request_id: string }; Returns: Json }
       admin_summary: { Args: never; Returns: Json }

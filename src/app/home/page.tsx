@@ -3,9 +3,10 @@ import NotificationBell from '@/components/notifications/NotificationBell';
 
 import React from "react";
 import Link from "next/link";
-import { AlertCircle, ArrowRight, BookHeart, BookMarked, BookOpen, BookOpenText, CalendarDays, CheckCircle2, ChevronDown, ChevronRight, Footprints, Heart, Pin, Settings } from "lucide-react";
+import { AlertCircle, ArrowRight, BookHeart, BookMarked, BookOpen, BookOpenText, CalendarDays, CheckCircle2, ChevronDown, ChevronRight, Footprints, Heart, History, Pin, Settings } from "lucide-react";
 import { useHomeDashboard } from "@/hooks/useHomeDashboard";
 import { calculateDaysSince, clampReadingDay } from "@/hooks/bible-reader/dayUtils";
+import { period } from "@/lib/journey";
 import { getReadingProgress } from "@/lib/readingRecords";
 import ScheduleBottomSheet from "@/components/home/ScheduleBottomSheet";
 import OneVerseJourney from "@/components/home/OneVerseJourney";
@@ -280,11 +281,14 @@ export default function HomePage() {
 
               <section data-v2-home-journey className="mt-3 space-y-5 rounded-xl border border-line bg-surface p-5 shadow-sm">
                 <div className="space-y-2">
-                  <div className="flex items-start justify-between gap-4">
-                    <div>
-                      <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted">나의 통독 여정</p>
-                      <h2 className="mt-1 text-lg font-black text-ink">{formattedToday}</h2>
-                    </div>
+                  <div className="-mt-2 flex flex-wrap items-center justify-between gap-x-2">
+                    <p className="text-xs font-bold tracking-wider text-muted">나의 통독 여정</p>
+                    <Link href="/journey" className="inline-flex min-h-11 items-center gap-1 text-sm font-bold text-action">
+                      <History size={16} aria-hidden /> 동행의 기록 <ChevronRight size={16} aria-hidden />
+                    </Link>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-lg font-black text-ink">{formattedToday}</h2>
                     <span className="shrink-0 rounded-full bg-soft px-2.5 py-1 text-xs font-bold text-action">
                       Day {daysSince}
                     </span>
@@ -295,6 +299,7 @@ export default function HomePage() {
                   </div>
                 </div>
 
+                {settings && <p className="text-sm tabular-nums text-muted">{period(settings.startDate)}</p>}
                 <p className="text-sm font-semibold text-muted">
                   통독 완료 {totalReadDays}일 · 달성률 {achievementRate}%
                 </p>

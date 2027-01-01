@@ -15,7 +15,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
   const isFriendsPage = pathname === "/friends" || pathname?.startsWith("/friends/");
   const isFriendDetailPage = pathname?.startsWith("/friend/");
   const isCollection = pathname === "/one-verse";
-  const isGuidePage = pathname === "/guide" || pathname === "/guide/reading";
+  const isGuidePage = pathname === "/journey" || pathname === "/guide" || pathname === "/guide/reading";
   const isHomePage = pathname === "/home";
   const isMainTab = isHomePage || pathname === "/read" || isCollection || pathname === "/friends";
   const isAdminPage = pathname === "/admin" || pathname?.startsWith("/admin/");
